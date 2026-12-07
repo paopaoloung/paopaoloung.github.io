@@ -188,3 +188,52 @@ wolf-y 凶狠的（视频说"害羞的"有误）
 ═══════════════════════════════
 共1个单词。视频很短，就5秒，只讲了一个词。
 ═══════════════════════════════
+
+英语语法口诀练习
+There are two ___ in the garden.
+花园里有两只猫。
+A. cat  B. cats
+答案：B. cats
+#口诀：cat dog book这类普通名词变复数加s；猫是普通名词，加s
+
+There are two ___ on the farm.
+农场上有两只羊。
+A. sheep  B. sheeps
+答案：A. sheep
+#口诀：羊鹿鱼和某国人单复数都一个样；羊是群居动物，单复同形，用sheep
+
+There are two ___ in the forest.
+森林里有两只鹿。
+A. deer  B. deers
+答案：A. deer
+#口诀：羊鹿鱼和某国人单复数都一个样；鹿是群居动物，单复同形，用deer
+
+There are three ___ in the net.
+网里有三条鱼。
+A. fish  B. fishes
+答案：A. fish
+#口诀：羊鹿鱼和某国人单复数都一个样；鱼是群居动物，单复同形，用fish
+
+There are two ___ from China.
+有两个中国人。
+A. Chinese  B. Chineses
+答案：A. Chinese
+#口诀：羊鹿鱼和某国人单复数都一个样；某国人单复同形，用Chinese
+
+There are three ___ from Japan.
+有三个日本人。
+A. Japanese  B. Japaneses
+答案：A. Japanese
+#口诀：羊鹿鱼和某国人单复数都一个样；某国人单复同形，用Japanese
+
+He ___ go to bed early.
+他必须早点睡觉（自己想早睡）。
+A. must  B. has to
+答案：A. must
+#口诀：must是主观意愿，have to是被迫妥协；自己想早睡是主观意愿，用must
+
+He ___ wear a seatbelt.
+他不得不系安全带（交通法规要求）。
+A. must  B. has to
+答案：B. has to
+#口诀：must是主观意愿，have to是被迫妥协；交通法规强制要求是被迫妥协，用has to
