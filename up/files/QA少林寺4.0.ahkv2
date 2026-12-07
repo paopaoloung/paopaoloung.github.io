@@ -1,0 +1,1285 @@
+﻿
+#Requires AutoHotkey v2.0
+#SingleInstance force
+
+
+
+
+
+;@@ start
+MonitorGetWorkArea(, &l, &t, &r, &b)    ; 探測視窗大小
+scale := A_ScreenDPI / 96                         ; 取得當前螢幕 DPI 縮放倍率 (例如 150% 縮放)
+    monW := (r - l) / scale                           ; 將物理像素換算為邏輯像素
+    monH := (b - t) / scale
+
+iniSet:="A_ComputerName"
+
+db       := []    ;保存QA題庫
+curDB  := []    ;暫存-目前使用的題庫
+ ;optCtl := []    ;單選題MC 的數組A/B/C/D/E
+ orgLoc := ""      ;開啟檔案---儲存位置
+ orgTxt  := "`n"   ;開啟檔案---儲存的內容
+curIdx   := 0       ;當前題號
+
+;@@ 初始生成各種資料夾
+fileLoc   := A_ScriptDir "\QALib"    ;總QAdb
+engLib   := fileLoc "\Eng"
+clinicLib := fileLoc "\clinicalStudy"
+  helpLoc := "QALib\help.txt"
+  helpTxt  := FileRead(helpLoc, "UTF-8")
+
+    for v in [fileLoc,engLib,clinicLib]            ;不存在則建立
+    DirExist(v) || DirCreate(v)
+
+iniFile:=fileLoc "\QASetting.ini"                                  ;生成初始 ini 設定
+
+maxW := 52                           ;單選題在選擇裡的字寬
+
+
+;@ QASetting.ini 
+;----------------------預設定 ini-----------------------
+iniTxt:="
+(
+;通用設定 --------iniSet0["fontSize"]
+[set0]
+fontSize=14
+revQA=0
+showAns=1
+showTips=1
+randomQ=0
+sound=1
+
+;家用電腦設定----- ini["guiW"]
+[TABLET-NEMJVN0G]
+guiW=1200
+guiH=700
+gMarginx=10
+;三欄中間分隔--寬度=gMarginx/2
+T_tabBtnW=70
+
+;中間 tab
+M_tabW=600
+M_tabH=500
+
+;所有按鈕-高度
+btnH=30
+editTimerW=50
+
+
+[GUI_desktop]
+guiW=1200
+guiH=700
+gMarginx=10
+T_tabBtnW=80
+;三欄中間分隔--寬度=gMarginx/2
+
+;中間 tab
+M_tabW=600
+M_tabH=500
+
+;所有按鈕-高度
+btnH=30
+editTimerW=50
+)"
+;-------------------- /預設定 ini/ ---------------------
+
+FileExist(iniFile) || FileAppend(iniTxt,iniFile,"UTF-8")    ;有則忽略，無則新建寫入
+
+;@ 讀取 ini 裡的所有設定
+;@@ 通用設定 -------------iniSet0["fontSize"]
+iniSet0:=Map()
+for z in StrSplit(IniRead(iniFile,"set0"),"`n","`r"){
+    x:=StrSplit(z,"=")
+    if x.Length=2
+    iniSet0[x[1]]:=x[2]
+}
+
+;@@ 調取電腦名稱設定 ---ini["guiW"]
+ini:=Map()
+    txt := IniRead(iniFile, A_ComputerName, , "")
+    if (txt = "")
+    txt := IniRead(iniFile, "GUI_desktop", , "")
+
+for z in StrSplit(txt, "`n", "`r"){
+    x := StrSplit(z, "=")
+    if x.Length = 2
+    ini[x[1]] := x[2]
+}
+
+; 使用計時
+startTick := A_TickCount
+  pauseTick := 0
+  pauseMs := 0
+
+
+
+;@----------ctrlSize----------
+;@@ 控件左邊界------gMagX0
+;@@ 標準按鈕高度----btnH
+    gMagX0 := ini["gMarginx"]
+    btnH       := ini["btnH"]
+
+
+;@@ [tab]---tabNme=選項卡-項目["QA卡片", "單選"] -- 寬-tabW 
+    tabNme := ["QA卡片", "單選"]
+    tabW       := Floor(ini["T_tabBtnW"]*tabNme.Length)      ;------top tab寬
+
+    tsGoingX   := Floor(ini["guiW"]*0.8)                                       ;------經過時間---x座標
+
+;@@["5","10","15","20",]S 倒計時寬度 ----ini["editTimerW"]
+
+;@ 左ListView 寬度 -----------L_lvW ------gMagX0*3=左右邊界+中間間隔*2(等於1個邊界)
+    L_lvW      := (ini["guiW"]-gMagX0*3-ini["M_tabW"])/2
+;@ 中間功能窗之間分隔寬 ---gMagX0
+    L_lvBtnW := L_lvW/3                     ;-------------左最上3個按鈕--寬
+
+;@ 左ListView 高度 ------------L_lvH
+    L_lvH := ini["M_tabH"]-btnH
+
+;@ 中 QAT 問題 edit 控件寬 ---tabInW
+tabInW := ini["M_tabW"]-ini["gMarginx"]
+;@ 行3 中間 tab 總寬 --------- ini["M_tabW"] = editQ寬+gMagX0*2
+
+
+
+;@ ▇▇▇▇▇▇▇▇▇▇[Gui]▇▇▇▇▇▇▇▇▇▇
+guiMain0 := Gui("+Resize", "QA少林寺")
+guiMain0.SetFont("s" iniSet0["fontSize"], "Verdana")
+
+;@ ━━━━━━━━━━ [行1] ━━━━━━━━━━
+;@@ Menu-檔案 -子菜單
+mFile:=Menu()
+mFile.Add("打開題庫`tCtrl+O", OpenFile)
+mFile.Add("保存結果`tCtrl+S", SaveFile)
+mFile.Add()
+mFile.Add("退出", (*)=>ExitApp)
+
+OpenFile(*){
+}
+
+SaveFile(*){
+}
+
+;@@ Menu-工具
+mTool:=Menu()
+mTool.Add("📂源文件題目生成", (*)=>0)
+
+;@@ Menu-模式選擇
+mGen:=Menu()
+mGen.Add("模式1 - QA卡片", (*)=>0)
+mGen.Add("模式2 - 單選題", (*)=>0)
+
+;@@ Menu-幫助
+mHelp:=Menu()
+mHelp.Add("使用說明", (*)=>0)
+mHelp.Add("關於", (*)=>0)
+
+;@@ [檔案、工具、幫助、...]
+mb:=MenuBar()
+mb.Add("檔案",mFile)
+mb.Add("工具",mTool)
+mb.Add("模式選擇",mGen)
+mb.Add("幫助",mHelp)
+mb.Add("藏經閣",mHelp)
+mb.SetIcon("藏經閣", "shell32.dll", 161)    ;4
+
+mb.Add("📂",(*)=>Run(fileLoc))
+mb.Add("📌",pinGui)
+        pinGui(*) {
+        static top := 0
+        guiMain0.Opt((top := !top) ? "+AlwaysOnTop" : "-AlwaysOnTop")
+        top ? ToolTip("最上層鎖定！🔒") : ToolTip("取消鎖定...🔓")
+        SetTimer(ToolTip, -1500)
+        }
+
+mb.Add("🌀",(*)=>Reload())
+
+mb.Add("❔",readme)
+    readme(*){
+    if FileExist(helpLoc)
+    Run(helpLoc)
+    }
+guiMain0.MenuBar:=mb
+
+
+
+ck(v){
+return v?" Checked":""
+}
+
+
+;@━━━━━━━━━━ [行2] ━━━━━━━━━━
+;@@ Checkbox---✅筆記
+cbTips := guiMain0.AddCheckbox("section x" gMagX0 ck(iniSet0["showTips"]),"筆記")
+cbTips.OnEvent("Click",(*)=>(IniWrite(cbAns.Value,iniFile,"set0","showTips"),ShowQA(curIdx)))
+
+;@@ Checkbox---✅答案
+cbAns := guiMain0.AddCheckbox("ys x+0" ck(iniSet0["showAns"]),"答案")
+cbAns.OnEvent("Click",(*)=>(IniWrite(cbAns.Value,iniFile,"set0","showAns"),ShowQA(curIdx)))
+
+;@@ Checkbox---✅反轉QA
+cbRev := guiMain0.AddCheckbox("ys x+0" ck(iniSet0["revQA"]),"QA反🔃")
+cbRev.OnEvent("Click",(*)=>(IniWrite(cbRev.Value,iniFile,"set0","revQA"),ShowQA(curIdx)))
+
+;@@ Checkbox---✅[隨機題目]
+cbRandom := guiMain0.AddCheckbox("ys x+0", "隨機")
+cbRandom.Value := iniSet0["randomQ"]
+cbRandom.OnEvent("Click", RandomFx)
+
+;@@ Checkbox---✅聲音
+cbSound := guiMain0.AddCheckbox("ys x+0" ck(iniSet0["sound"]), "聲音")
+cbSound.OnEvent("Click", cbSoundFx)
+    cbSoundFx(*){
+    IniWrite(cbSound.Value, iniFile, "set0", "sound")
+    googleTTS(editQ.Value)
+    }
+
+;@@ [tab]---tabNme：["QA","單選"...]
+tab:=guiMain0.AddTab3("Buttons ys h" btnH " w" tabW,tabNme)
+tab.UseTab(0)
+
+
+;@@ ComboBox---倒計時 cbBoxS
+cbBoxS:=guiMain0.AddComboBox("ys x+0 w" ini["editTimerW"], ["5","10","15","20",])
+    cbBoxS.Text := 0
+dnTime:=guiMain0.AddText("ys x+0", " (s) ")    ;down Time
+dnTime.OnEvent("Click", dnTime_Click)
+dnTime.OnEvent("DoubleClick", dnTime_DblClick)
+  pTick := 0
+  dnTime_Click(*) {
+    global pTick
+    tt0:="`n    ● 暫停/恢复計時    `n    ● 雙擊重置`n    "
+    pTick := !pTick
+    if pTick {
+    SetTimer(UpdateProg, 0)      ; 暫停
+    ToolTip(tt0), SetTimer(ToolTip, -2000)
+     } else {
+    SetTimer(UpdateProg, 1000)   ; 恢復
+    ToolTip(tt0), SetTimer(ToolTip, -2000)
+    }
+}
+sOld:=""
+  dnTime_DblClick(*) {
+  global count, prog, cbBoxS, sOld
+    if (cbBoxS.Text != "0") {    ; 0 如改為"0"不能自動執行計時器
+       sOld := cbBoxS.Text
+       count := 0
+       prog.Value := 0
+       cbBoxS.Text:=0
+    SetTimer(UpdateProg, 0)          ; 歸零並停止
+    } Else {
+    cbBoxS.Text := sOld
+    tCountDnFx(cbBoxS)
+    }
+}
+
+
+;@@ btn---[重啟]
+guiMain0.AddButton("x+10 h"  btnH, "重啟(r)").OnEvent("Click", (*) => Reload())
+
+;@@ btn---[發聲]
+;@@@ [發聲] ---speakInt(txtEng)
+guiMain0.AddButton("x+10 h"  btnH, "🔊").OnEvent("Click", (*) => speakInt(editQ.Value))
+
+;@@@ [發聲] ---googleTTS
+guiMain0.AddButton("x+0 h"  btnH, "👄").OnEvent("Click", (*) => googleTTS(editQ.Value))
+
+;@@@ [發聲] ---世界真人錄音發音 userSp
+guiMain0.AddButton("x+0 h"  btnH, "😁💬").OnEvent("Click", (*) => userSp(editQ.Value))
+
+;@@@ [選取查字] ---🔎
+; 1. 用 Text 模擬按鈕（Center 置中、Border 邊框、0x200 垂直置中），點擊時絕對不會搶焦點！
+txtFind := guiMain0.AddText("x+0 h" btnH " Center Border +0x200", " 🔎 ")
+txtFind.OnEvent("Click", txtFindClick)
+txtFindClick(*) {
+SendMessage(0x0301, 0, 0, guiMain0.FocusedCtrl)
+getYoudaoDict(Trim(A_Clipboard))
+googleTTS(A_Clipboard)
+}
+
+
+;@@@ 【00:03:16 ▶】 經過時間---txtTime
+txtTime:=guiMain0.AddText("ys ", "00:00:00 ⏸")
+txtTime.OnEvent("Click", txtTimeClick)
+txtTime.OnEvent("DoubleClick", txtTimeDClick)
+
+
+
+
+;@ ━━━━━━━━━━ [行3]-功能區 ━━━━━━━━━━
+;@@---------左-題目目錄-----------
+
+;@@【左-btn-加題(&A)】按鈕
+guiMain0.AddButton("section x" gMagX0 " w" L_lvBtnW " h" btnH, "+題(&A)").OnEvent("Click", openTxt)
+openTxt(*) {
+    global
+    if (orgLoc := FileSelect(1, fileLoc "\Eng")) {
+        IniWrite(orgLoc, iniFile, "set0", "currOpen")    ; 寫入 ini
+        orgTxt .= FileRead(orgLoc, "UTF-8") "`n"
+        ; 判斷檔名類型並執行對應處理
+        fileNmeTypeOpen(orgLoc)
+    }
+}
+
+
+
+;@@【左-btn-源文件txt】按鈕
+openSource:=guiMain0.AddButton("ys xp+" L_lvBtnW " w" L_lvBtnW " h" btnH,"txt(&S)")   ;📄
+
+    openSource.OnEvent("Click",(*)=>FileExist(orgLoc)?Run(orgLoc):(ToolTip("文件不存在"),SetTimer(()=>ToolTip(),-1500)))
+;@@【左-btn-新題庫(&N)】按鈕
+nwDB:=guiMain0.AddButton("ys xp+" L_lvBtnW " w" L_lvBtnW " h" btnH,"新(&N)")
+    nwDB.OnEvent("Click",NewDB)
+    NewDB(*){
+    global
+    db := []
+    curDB := []
+    L_lv.Delete()
+    L_lv.Opt("-Redraw")
+
+        orgTxt:=""
+        openTxt()
+;ToolTip db.Length "`n" curDB.Length
+    }
+
+
+
+
+;@@【左--ListView】
+L_lv:=guiMain0.AddListView("xs y+0 w" L_lvW " h" L_lvH,["No.","題目"])
+;L_lv.Opt("+Redraw")
+;L_lv.OnEvent("Click", Lv_Focus)
+L_lv.OnEvent("ItemFocus", Lv_Focus)
+    Lv_Focus(LV, Row) {
+    global curIdx, curDB
+    if !Row
+    return
+    curIdx := Row
+    ShowQA(Row)
+txtPos.Value := Format("題目 {:02}/{:02}：", curIdx, curDB.Length)
+}
+
+
+
+;@@ ----------中-QA-----------------
+;@@【中--題目統計】-txtPos
+txtPos := guiMain0.AddText("section ys x+" gMagX0, "題目 001/100")
+txtPos.GetPos(&x0, &y0, , )
+
+
+;@@【中-文字大小】 -----SetFont 600
+    editQh            := Floor(L_lvH*0.4)
+    editQX0          := btnH+5
+    editQfontSize := iniSet0["fontSize"]+5
+guiMain0.SetFont("w600 s" editQfontSize, "Verdana")
+
+;@@【中-edit-問題框】---editQ
+editQ:=guiMain0.AddEdit("xs w" tabInW " yp+" editQX0 " h" editQh-10,"")
+;@@@ editQ計算控件位置
+editQ.GetPos(&xq, &yq, &wq, &hq)
+    yq2         := yq+editQh
+
+editQ.Opt("BackgroundFFF0C0")
+;@@【中-Progress-倒計時bar】---prog
+prog := guiMain0.AddProgress("h10 y+0  c00CC00 w" tabInW,100)
+
+;@@【中-edit-筆記框】---editT
+editT:=guiMain0.AddEdit("y+" gMagX0 " w" tabInW " h" (L_lvH-editQh)/2-gMagX0,"")
+
+;@@【中-edit-答案框】---editA
+editA:=guiMain0.AddEdit("vAnswer y+" gMagX0 " w" tabInW " h" (L_lvH-editQh)/2-gMagX0,"")
+guiMain0.SetFont("")
+
+
+
+;@@@ 最下面按鈕<✔️✖️◉>
+guiMain0.SetFont("s" iniSet0["fontSize"], "Verdana")
+    bbtnW := Floor(ini["M_tabW"]/5)
+    bbtnH  := btnH*2
+
+btnPre  := guiMain0.AddButton("x" xq " y" (ini["guiH"]-bbtnH-btnH) " h" bbtnH " w" bbtnW,"<👈")     ;pre↑ 位置根據editQ的初始xy計算
+
+                 btnPre.OnEvent("Click", PrevQA)
+btnGd   := guiMain0.AddButton("x+0 yp h" bbtnH " w" bbtnW,"✔️ 熟悉👍[Enter]" )  ;😆👍
+btnBad  := guiMain0.AddButton("x+0 yp h" bbtnH " w" bbtnW,"✖️ 忘記👎 [0]") ;😵👎
+btnOK   := guiMain0.AddButton("x+0 yp h" bbtnH " w" bbtnW,"◉ 普通😶   [.]")  ;😶
+btnNext := guiMain0.AddButton("x+0 yp h" bbtnH " w" bbtnW,"👉>")   ;Next↓
+                 btnNext.OnEvent("Click", NextQA)
+
+btnGd.OnEvent("Click", BtnGd_fx)
+btnOK.OnEvent("Click", BtnOK_fx)
+btnBad.OnEvent("Click", BtnBad_fx)
+BtnGd_fx(*) {
+}
+
+BtnOK_fx(*) {
+}
+
+BtnBad_fx(*) {
+}
+
+
+
+;@@------------中-MC-----------------
+    editMCQH            := Floor(L_lvH*0.4)
+;@@ 【中-edit-MC問題框】---editMCQ
+guiMain0.SetFont("w600 s" editQfontSize, "Verdana")
+editMCQ:=guiMain0.AddEdit("x" xq " y" yq " w" tabInW " h" editMCQH,"硝酸甘油靜脈滴注（Intravenous nitroglycerin，在血壓允許下）[及雙下肢水腫急診就醫。理下肢水腫急診就醫。理下肢水腫急診就醫。理下肢水腫急診就醫。理下肢水腫急診就醫。理學檢查發現雙肺底有濕啰音（crackles）、頸靜脈怒張（JVD）]")
+editMCQ.GetPos(&x1, &y1, , &h1)
+editMCQ.Opt("BackgroundFFF0C0")
+guiMain0.SetFont("s" iniSet0["fontSize"], "Verdana")
+
+yOpt:=y1+editMCQH
+
+
+;@@ 所有選項 A-E ---optTxt
+optTxt:=guiMain0.AddEdit("section xs y+10 w" (tabInW) " h" (L_lvH-h1-20), "硝酸甘油靜脈滴注（Intravenous nitroglycerin，在血壓允許下）[及雙下肢水腫急診就醫。理下肢水腫急診就醫。理下肢水腫急診就醫。理下肢水腫急診就醫。理下肢水腫急診就醫。理學檢查發現雙肺底有濕啰音（crackles）、頸靜脈怒張（JVD）]")
+optTxt.GetPos(, , &optTxtW, )
+
+
+
+;@@【右】------------------------------
+;@@【右--ListView】---
+    r_lvBadH := Floor(L_lvH*0.6)
+    r_lvFilesH := Floor(L_lvH*0.4)
+;L_lvBtnW  ;r_lvBadH ;ini["editTimerW"]
+;editQ.GetPos(&xq, &yq, &wq, &hq)
+
+guiMain0.AddButton("section x" x0+gMagX0+tabInW " y" y0 " w" L_lvW/2 " h" btnH,"保存💾(S)")
+guiMain0.AddButton("ys x+0" " w" L_lvW/2  " h" btnH,"測")
+r_lvBad:=guiMain0.AddListView("y+0 xs w" L_lvW " h" r_lvBadH,["No.","✖️ 完全忘記"])
+r_lvFiles:=guiMain0.AddListView("Background800000 cFFFFFF y+0 w" L_lvW " h" r_lvFilesH,["No.","木人巷 (Ctrl右-新增 / Ctrl左-開 / Shift左-刪)"])
+    r_lvFiles.OnEvent("ContextMenu", LV_RightClick)   ; 處理右鍵（搭配 Ctrl 新增）
+    r_lvFiles.OnEvent("Click", LV_LeftClick)          ; 處理左鍵（搭配 Shift 刪除）
+    r_lvFiles.OnEvent("DoubleClick", LV_DoubleClick)  ; 處理雙擊開啟
+; ================= 2. 事件處理函數 =================
+;@@@[Ctrl + 右鍵] ---彈出選擇檔案並寫入 INI
+LV_RightClick(LV, Item, IsRightClick, X, Y) {
+    ; 檢查是否同時按住 Ctrl 鍵
+    if GetKeyState("Control", "P") {
+        SelectedFile := FileSelect(1, , "常駐--練習檔案 (TXT)", "Text Documents (*.txt)")
+        if (SelectedFile = "")
+            return
+        SplitPath(SelectedFile, &FileName) ; 取得檔名（含副檔名）
+        ; 讀取目前總數並 +1
+        Count := Integer(IniRead(iniFile, "FileList", "Count", 0)) + 1
+        ; 寫入 INI (格式：檔名|完整路徑)
+        IniWrite(FileName "|" SelectedFile, iniFile, "FileList", Count)
+        IniWrite(Count, iniFile, "FileList", "Count")
+        ; 更新 ListView
+        LV.Add("", Count, FileName)
+    }
+}
+
+
+
+;@@@[Shift + 左鍵] ---刪除該筆記錄並更新 INI 與 ListView
+;@@@[Ctrl + 左鍵] ---打開源文件
+LV_LeftClick(LV, RowNumber) {
+    if (RowNumber = 0)
+        return
+
+    ; 檢查是否同時按住 Shift 鍵---刪除該筆記錄並更新 INI 與 ListView
+    if GetKeyState("Shift", "P") {
+        FileName := LV.GetText(RowNumber, 2)
+        if MsgBox("確定要從清單移除「" FileName "」嗎？`n(不會刪除電腦裡的原始檔案)", "確認移除", "YesNo Icon?") = "No"
+            return
+
+        Count := Integer(IniRead(iniFile, "FileList", "Count", 0))
+        NewList := []
+
+        ; 重新收集未被刪除的項目
+        Loop Count {
+            if (A_Index != RowNumber) {
+                RawData := IniRead(iniFile, "FileList", A_Index, "")
+                if (RawData != "")
+                    NewList.Push(RawData)
+            }
+        }
+
+        ; 重寫 INI 確保 No. 編號連續
+        IniDelete(iniFile, "FileList")
+        IniWrite(NewList.Length, iniFile, "FileList", "Count")
+        for Index, Data in NewList {
+            IniWrite(Data, iniFile, "FileList", Index)
+        }
+
+        ; 重新整理 ListView 畫面
+        LoadFileList()
+    }
+
+
+    ; 檢查是否同時按住 Ctrl 鍵---打開源文件
+    if GetKeyState("Control", "P") {
+        if (RowNumber = 0)
+        return
+    RawData := IniRead(iniFile, "FileList", RowNumber, "")
+    if (RawData != "") {
+        orgLoc := StrSplit(RawData, "|")[2]
+
+        if FileExist(orgLoc)
+        Run(orgLoc) ; 使用系統預設程式（如記事本）打開 txt
+        else
+        MsgBox("找不到原始檔案，路徑可能已變更：`n" orgLoc, "錯誤", "IconX")
+        }
+    }
+}
+
+;@@@[雙擊] ---載入文件入題庫
+LV_DoubleClick(LV, RowNumber) {
+    global
+    RawData := IniRead(iniFile, "FileList", RowNumber, "")
+    if (RawData != "") {
+        orgLoc := StrSplit(RawData, "|")[2]
+
+    if FileExist(orgLoc){
+    db := []
+    curDB := []
+    L_lv.Delete()
+    L_lv.Opt("-Redraw")
+        orgTxt:=""
+        IniWrite(orgLoc, iniFile, "set0", "currOpen")    ; 寫入 ini
+        orgTxt := FileRead(orgLoc, "UTF-8") "`n"
+        ; 判斷檔名類型並執行對應處理
+        fileNmeTypeOpen(orgLoc)
+        }
+    }
+}
+
+LoadFileList()
+; ================= 3. 讀取與刷新函數 =================
+LoadFileList() {
+    r_lvFiles.Delete() ; 清空現有列表
+    if !FileExist(iniFile)
+        return
+
+    Count := Integer(IniRead(iniFile, "FileList", "Count", 0))
+    Loop Count {
+        RawData := IniRead(iniFile, "FileList", A_Index, "")
+        if (RawData != "") {
+            Parts := StrSplit(RawData, "|")
+            r_lvFiles.Add("", A_Index, Parts[1])
+        }
+    }
+}
+
+guiMain0.AddStatusBar()
+guiMain0["msctls_statusbar321"].SetText("Ready...")
+
+;@ ▇▇▇▇▇▇▇▇▇▇[fx]▇▇▇▇▇▇▇▇▇▇
+;@ ━━━━━━━━━━ [Tab 控件分組] ━━━━━━━━━━
+;@@ tabGroups -----控件綁定 tabGroups
+tabGroups := [
+     ;第 1 頁 ("QA卡片") 要顯示的控件陣列
+    [editQ, editA, editT, prog],     ;txtPos
+
+    ;第 2 頁 ("單選") 要顯示的控件陣列
+    [editMCQ,optTxt]
+]
+
+
+;@@ tab.OnEvent ---Change
+tab.OnEvent("Change", OnTabChg)
+OnTabChg(ctrl, info) {
+    ; 1. 先執行原本的控件顯示/隱藏切換
+    tabCtrls(ctrl.Value, tabGroups)
+    fileNmeTypeOpen(tab.Value)          ; 根據頁碼選擇分析方式
+}
+
+;tab.Value := 2    顯示第 tab 2組控件
+tabCtrls(1, tabGroups)    ;預設顯示第1組控件
+
+; ━━━━━━━━━━ [/Tab 控件分組/] ━━━━━━━━━━
+
+;@ GUI ----------------guiMain0.show()
+y0:=Floor((monH - ini["guiH"])*0.3)    ;初始主窗 y 顯示位置
+;editQ.Value:= y0 "`n" monH "`n" ini["guiH"]
+y0 := Floor((t / scale) + (monH - ini["guiH"])*0.5)
+guiMain0.Show("xcenter w" ini["guiW"] " h" ini["guiH"] " y" y0)
+if (iniSet0["currOpen"] != "" && FileExist(iniSet0["currOpen"])) {
+    orgTxt := FileRead(iniSet0["currOpen"], "UTF-8")
+    fileNmeTypeOpen(iniSet0["currOpen"])
+}
+
+;@ [tab控件] ---自動切換各組控件的顯示狀態 (tabCtrls)
+tabCtrls(activeIndex, groups) {
+for pageIndex, ctrlList in groups {
+    isVisible := (pageIndex = activeIndex)
+    for ctrl in ctrlList
+      ctrl.Visible := isVisible
+    }
+}
+
+
+
+;@ 亂序 fx ---RandomFx(ctrl, *)
+    RandomFx(ctrl, *) {
+    global
+    iniSet0["randomQ"] := ctrl.Value
+    IniWrite(ctrl.Value, iniFile, "set0", "randomQ")
+
+    ; 記錄目前題目
+    oldQ := curDB.Length ? curDB[curIdx]["Q"] : ""
+
+    ; 重建 curDB
+    curDB := db.Clone()
+
+    if ctrl.Value
+    {
+        Loop curDB.Length
+        {
+            r := Random(A_Index, curDB.Length)
+            tmp := curDB[A_Index]
+            curDB[A_Index] := curDB[r]
+            curDB[r] := tmp
+        }
+    }
+
+    ; 重建 ListView
+    L_lv.Delete()
+    L_lv.Opt("-Redraw")
+
+    for i, v in curDB
+        L_lv.Add("", i, v["Q"])
+    L_lv.Opt("+Redraw")
+
+    ; 找回原題目
+    curIdx := 1
+    if oldQ
+        for i, v in curDB
+            if (v["Q"] = oldQ) {
+                curIdx := i
+                break
+            }
+
+    ShowQA(curIdx)
+    L_lv.Modify(curIdx, "Select Focus Vis")
+}
+
+
+
+
+
+
+
+
+
+;@ • 解析orgTxt ---QA(txt, *)
+QA(txt, *) {
+global
+    db := []
+    curDB := []
+
+    L_lv.Delete()
+    L_lv.Opt("-Redraw")
+
+    txt := StrReplace(txt, "`r`n`r`n", "$")
+    for qatTxt in StrSplit(txt, "$") {
+      if !qatTxt
+      continue
+
+      qatTxt := StrReplace(qatTxt, "`r`n#", "$")
+
+        x := StrSplit(qatTxt, "$")
+        r := StrSplit(Trim(x[1]), "`n", "`r")
+
+        q := Trim(r[1])
+        t := x.Length > 1 ? Trim(x[2]) : ""
+
+        a := ""
+        Loop r.Length - 1
+            a .= (a ? "`n" : "") Trim(r[A_Index + 1])
+
+        if q
+            db.Push(Map("Q", q, "A", a, "T", t))
+    }
+
+
+;========以下為隨機組件=======
+    curDB := db.Clone()
+
+    ; 隨機且不重複
+    if cbRandom.Value {
+        Loop curDB.Length{
+            r := Random(A_Index, curDB.Length)
+            tmp := curDB[A_Index]
+            curDB[A_Index] := curDB[r]
+            curDB[r] := tmp
+        }
+    }
+;========以上為隨機組件=======
+
+    ; 重建 ListView
+    for i, v in curDB
+        L_lv.Add("", i, v["Q"])
+    L_lv.Opt("+Redraw")
+    L_lv.ModifyCol(2, "AutoHdr")
+
+    if !curDB.Length
+        return
+
+    tab.Value:=1
+    tabCtrls(1, tabGroups)    ;顯示第1組控件
+    curIdx := 1
+    ShowQA(1)
+}
+
+
+;@ • 解析orgTxt ---QCAT(txt, *)
+;question, Choice, answer, tip
+QCAT(txt, *){
+global
+    db := []
+    curDB := []
+
+    L_lv.Delete()
+    L_lv.Opt("-Redraw")
+
+    txt := StrReplace(txt, "`n`n", "$")
+    for qatTxt in StrSplit(txt, "$","`n") {
+      if !qatTxt
+      continue
+
+        x := StrSplit(qatTxt, "#")
+        t := x.Length > 1 ? Trim(x[2]) : ""
+            qa0 := Trim(x[1])
+            qa0 := StrSplit(qa0, "答案：")
+        a := qa0[2]
+        q := qa0[1]
+        if q
+            db.Push(Map("Q", q, "A", a, "T", t))
+    }
+
+
+;========以下為隨機組件=======
+    curDB := db.Clone()
+
+    ; 隨機且不重複
+    if cbRandom.Value {
+        Loop curDB.Length{
+            r := Random(A_Index, curDB.Length)
+            tmp := curDB[A_Index]
+            curDB[A_Index] := curDB[r]
+            curDB[r] := tmp
+        }
+    }
+;========以上為隨機組件=======
+
+    ; 重建 ListView
+    for i, v in curDB
+        L_lv.Add("", i, v["Q"])
+    L_lv.Opt("+Redraw")
+    L_lv.ModifyCol(2, "AutoHdr")
+
+    if !curDB.Length
+        return
+
+    tab.Value:=1
+    tabCtrls(1, tabGroups)    ;顯示第1組控件
+    curIdx := 1
+    ShowQA(1)
+
+}
+
+
+
+;@ • 解析orgTxt ---MCQdb(txt, *)
+MCQdb(txt, *) {
+    Global
+    db := []
+    curDB := []
+    L_lv.Delete()
+    L_lv.Opt("-Redraw")
+
+    p1 := "答案："             ; 切隔問題+選擇ABCDE // 答案+解析
+    p2 := "解析："             ; 切隔答案+解析
+
+    txt := StrReplace(txt, "`r`n`r`n`r`n", "$")
+
+    for qoatTxt in StrSplit(txt, "$") {           ; ---question, option, answer, tips
+        qoat := StrSplit(qoatTxt, p1, "`r`n")
+        if qoat.Length = 2 {
+            qo := qoat[1]        ; 問題question+選擇option:ABCDE
+            at := qoat[2]        ; answer+Tip
+            l := StrSplit(at, p2)
+
+            if l.Length != 2
+                continue
+
+            ; 1. 取得答案與解釋
+            ans := RegExMatch(l[1], "[A-E]", &m) ? m[0] : ""
+            tip := Trim(l[2])
+
+            ; 2. 切分題目與選項 A~E
+            p3 := "m)^\s*\(?A[\.\)]?\s*"          ; 用選擇A切隔問題 // 選擇ABCDE
+
+            if p := RegExMatch(qo, p3) {
+                qtion  := Trim(SubStr(qo, 1, p - 1), " `t`r`n") ; 擷取 A 之前並清除頭尾空白與換行
+                optA2E := Trim(SubStr(qo, p), " `t`r`n")          ; 擷取 A 之後並清除頭尾空白與換行
+
+                ; 建立暫存 Map 存放 A~E 的選項文字
+                opts := Map("A", "", "B", "", "C", "", "D", "", "E", "")
+qChoiceNo := "([A-E])[^A-Za-z0-9\+\-\x{0100}-\x{ffff}]*([A-Za-z0-9\+\-\x{0100}-\x{ffff}])"
+
+    for s in StrSplit(optA2E, "`n", "`r") {
+        s := Trim(s)
+        if !s
+            continue
+        if RegExMatch(s, qChoiceNo, &m) {
+            oChar    := m[1]              ; 抓到的字母 ("A"~"E")
+            oaTxtPos := m.Pos[2]          ; 其後第 1 個中/英文/數字字符的位置
+            opts[oChar] := SubStr(s, oaTxtPos) ; 從該位置擷取到行尾，存入對應字母
+            opts[oChar] := WrapText(opts[oChar], MaxW)
+        }
+    } ; //for s
+
+        ; 3. 寫入資料庫 db
+        db.Push(Map(
+            "Q", qtion,
+            "O", [
+                [ans = "A", opts["A"]],
+                [ans = "B", opts["B"]],
+                [ans = "C", opts["C"]],
+                [ans = "D", opts["D"]],
+                [ans = "E", opts["E"]]
+                ],
+            "T", tip
+        ))   ; db.Push(Map(
+
+
+
+
+
+        } ; //if p := RegExMatch(qo, p3)
+    } ; //if qoat.Length = 2
+  } ; //for qoatTxt
+    
+
+    ;重新生成----題目 ListView
+    curDB := db.Clone()
+    if !curDB.Length {
+        L_lv.Opt("+Redraw")
+        return
+    }
+    for i, v in curDB
+        L_lv.Add("", i, RegExReplace(v["Q"], "\R+", " "))
+    L_lv.Opt("+Redraw")
+    L_lv.ModifyCol(2, "AutoHdr")
+
+    tab.Value:=2
+    cbSound.Value:=0
+    tabCtrls(2, tabGroups)    ;顯示第2組控件
+    curIdx := 1
+    ShowQA(1)
+} ; //MCQdb(txt, *)
+
+
+
+
+;@ 顯示題目 fx ---ShowQA(idx)
+ShowQA(idx){
+global
+    if !curDB.Length
+        return
+    curIdx := idx
+
+if tab.Value=1 {
+    q := cbRev.Value ? curDB[curIdx]["A"] : curDB[curIdx]["Q"]
+    a := cbRev.Value ? curDB[curIdx]["Q"] : curDB[curIdx]["A"]
+    editQ.Value := q
+    editA.Value := cbAns.Value ? a : ""
+    editT.Value := cbTips.Value ? curDB[curIdx]["T"] : ""
+
+    ;QA模式：隱藏答案時，要隱藏第2欄（題目）
+    if !cbAns.Value
+    L_lv.ModifyCol(1, L_lvW)
+    else
+    L_lv.ModifyCol(1, 40)
+
+    if cbSound.Value {              ;播聲
+    googleTTS(q)
+    tCountDnFx(cbBoxS)
+    }
+}
+
+
+    else if tab.Value=2 {
+    editMCQ.Value:=curDB[idx]["Q"]
+    ;editA.Value := cbAns.Value ? a : ""
+
+
+oList := curDB[curIdx]["O"]
+if cbRandom.Value {
+    i := oList.Length
+    while (i > 1)
+        j := Random(1, i), tmp := oList[i], oList[i] := oList[j], oList[j] := tmp, i--
+}
+
+
+oList := curDB[curIdx]["O"]
+if cbRandom.Value {
+    i := oList.Length
+    while (i > 1)
+        j := Random(1, i), tmp := oList[i], oList[i] := oList[j], oList[j] := tmp, i--
+}
+out := "", curAns := "", letters := ["A", "B", "C", "D", "E"], idx := 0
+for v in oList
+    if (v[2] != "")
+        idx++, out .= letters[idx] ". " v[2] "`n`n", (v[1] ? curAns := letters[idx] : "")
+optTxt.Value := RTrim(out, "`n")
+
+
+
+    }
+
+L_lv.Redraw()
+}
+
+
+
+;@ • 截取文件名稱後 4 位+點號 fx ---判斷分析db fileNmeTypeOpen(typ,*)
+fileNmeTypeOpen(typ,*){
+Global
+        typ := SubStr(typ, -8, 5)
+        if InStr(typ, "QA.") || (typ=1)
+        QA(orgTxt)
+        else if InStr(typ, "MC.") || (typ=2)
+        MCQdb(orgTxt)
+        else if InStr(typ, "QCAT.") || (typ=1)
+        QCAT(orgTxt)
+        else
+        ToolTip "---"
+}
+
+
+;@ 時間🕒--使用計時 fx ---UpdateTime()
+SetTimer(UpdateTime, 1000)
+UpdateTime()
+
+txtTimeClick(*) {
+    global pauseTick, pauseMs, txtTime, h, m, s
+    if pauseTick {
+        pauseMs += A_TickCount - pauseTick
+        pauseTick := 0
+        SetTimer(UpdateTime, 1000)
+        txtTime.Value := Format("{:02}:{:02}:{:02} ▶", h, m, s)
+    } else {
+        pauseTick := A_TickCount
+        SetTimer(UpdateTime, 0)
+        txtTime.Value := Format("{:02}:{:02}:{:02}⏸", h, m, s)
+    }
+}
+
+txtTimeDClick(*) {
+    global
+    startTick := A_TickCount  ; 【關鍵修改】重設起點時間為當下
+    pauseTick := 0
+    pauseMs := 0
+    h := 0
+    m := 0
+    s := 0
+    txtTime.Value := "00:00:00 ▶"  ; 立即更新畫面顯示為 0 並顯示播放符號
+    SetTimer(UpdateTime, 1000)      ; 【關鍵修改】啟動計時器繼續往下算
+}
+
+UpdateTime() {
+    global
+    t := Floor((A_TickCount - startTick - pauseMs) / 1000)
+    h := Floor(t / 3600)
+    m := Floor(Mod(t, 3600) / 60)
+    s := Mod(t, 60)
+    txtTime.Value := Format("{:02}:{:02}:{:02} ▶", h, m, s)
+}
+
+
+
+
+;@ 時間🕒    --倒計時 fx----UpdateProg()
+UpdateProg() {
+    global t, count, prog, cbBoxS
+    if (--count < 0) {
+        NextQA()
+        tCountDnFx(cbBoxS) ; 重新開始倒數
+        return
+    }
+    prog.Value := Round(count * 100 / t)
+}
+
+
+cbBoxS.OnEvent("Change", tCountDnFx)
+t:=0,count:=0
+tCountDnFx(ctrl, *) {
+global t, count, prog
+    if (ctrl.Text = "" || ctrl.Text <= 0) {
+        count := 0
+        prog.Value := 0
+        SetTimer(UpdateProg, 0)
+        return
+    }
+    t := Integer(ctrl.Text)
+    count := t
+    prog.Value := 100
+    SetTimer(UpdateProg, 0)
+    SetTimer(UpdateProg, 1000)
+}
+
+
+
+
+
+;@ 顯示題目 fx ---ShowMCQ----單選題型
+ShowMCQ(idx){
+global
+    editMCQ.Value:=curDB[idx]["Q"]
+/*
+    ;刪除上一題選項
+;    for o in optCtl
+;       o[1].Destroy(),o[2].Destroy()
+
+    optCtl:=[]
+
+
+
+    opt:=[]
+
+    for o in curDB[idx]["O"]
+        opt.Push(o)
+
+    if cbRandom.Value
+        Shuffle(opt)
+
+    for i,o in opt {
+    if (A_Index = 1){
+        lb:=guiMain0.AddText("Section x" xq " y" yMCopt, Chr(64+i))
+        tx:=guiMain0.AddText("ys r2 w" tabInW-50 " x+" tabGap,o[2])
+    }
+    Else {
+    lb:=guiMain0.AddText("xs ",Chr(64+i))                                         ;B
+    tx:=guiMain0.AddText("yp w" tabInW-50 " x+" tabGap,o[2])                                            ;備選答案
+    }
+
+        lb.ok:=o[1]
+        tx.ok:=o[1]
+
+        lb.OnEvent("Click",MC_Click)
+        tx.OnEvent("Click",MC_Click)
+
+        optCtl.Push([lb,tx])
+    }
+
+    ;editT.Value:=cbTips.Value ? curDB[idx]["T"] : ""
+txt:=cbTips.Value ? curDB[idx]["T"] : ""
+*/
+L_lv.Redraw()
+
+}
+
+;@@點擊答案
+MC_Click(ctrl,*){
+    if ctrl.ok
+        ToolTip "✅ 正確"
+    else
+        ToolTip "❌ 錯誤"
+}
+
+Shuffle(arr){
+    Loop arr.Length{
+        r:=Random(A_Index,arr.Length)
+        tmp:=arr[A_Index]
+        arr[A_Index]:=arr[r]
+        arr[r]:=tmp
+    }
+}
+
+
+
+
+
+;@ 上一題 < fx ---PrevQA(*)
+PrevQA(*){
+    global curDB, curIdx, L_lv
+    if !curDB.Length
+        return
+    curIdx := curIdx<=1 ? curDB.Length : curIdx-1
+    ShowQA(curIdx)
+    L_lv.Modify(curIdx, "Select Focus Vis")
+    L_lv.Focus()
+}
+
+;@ 下一題 > fx ---NextQA()
+NextQA(*){
+    global curDB, curIdx, L_lv
+    if !curDB.Length
+        return
+    curIdx := curIdx >= curDB.Length ? 1 : curIdx + 1
+    ShowQA(curIdx)
+    L_lv.Modify(curIdx,"Select Focus Vis")
+    L_lv.Focus()
+}
+
+
+;@ 發音
+;@@ 發音1 ---內建 Microsoft Speech API speakInt()
+speakInt(txtEng){
+    static sp:=ComObject("SAPI.SpVoice")
+    sp.Speak(txtEng, 1)
+}  ;speakInt("dominant")
+
+;@@ 發音2a ---googleTTS()
+googleTTS(txtEng){
+;Run("https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=" txtEng)
+    static wmp := ComObject("WMPlayer.OCX")
+    if (Trim(txtEng) = "")
+    return
+    encodedTxt := UriEncode(txtEng)
+    wmp.URL := "https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=en&q=" encodedTxt
+    wmp.controls.play()
+}
+
+
+;@@ 發音3 ---世界真人錄音發音humanSp
+userSp(txtEng){
+    Run("https://forvo.com/word/" txtEng "/")
+}
+
+
+
+
+; 發音2b ---googleTTS() input text 轉碼用
+UriEncode(str) {
+    buf := Buffer(StrPut(str, "UTF-8") - 1)
+    StrPut(str, buf, "UTF-8")
+    res := ""
+    loop buf.Size {
+        byte := NumGet(buf, A_Index - 1, "UChar")
+        if (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5A) || (byte >= 0x61 && byte <= 0x7A) || byte = 0x2D || byte = 0x5F || byte = 0x2E || byte = 0x7E
+            res .= Chr(byte)
+        else
+            res .= Format("%{:02X}", byte)
+    }
+    return res
+}
+
+
+;@[選取查字 fx]
+getYoudaoDict(word) {
+;MsgBox(getYoudaoDict("apple"))
+    http := ComObject("MSXML2.XMLHTTP.6.0")
+    host := "dict." . "youdao." . "com"
+    url := "https://" . host . "/suggest?num=1&ver=3.0&doctype=json&cache=false&le=en&q=" . word
+    http.Open("GET", url, false)
+    http.Send()
+    if (http.Status != 200)
+        return "連線失敗，狀態碼：" . http.Status
+    json := http.ResponseText
+    ; 擷取 explain 欄位中的中文解釋
+    if RegExMatch(json, '"explain":"([^"]+)"', &match) {
+        ; 將跳脫字元還原為正常換行與引號
+        result := StrReplace(match[1], "\n", "`n")
+ result := WrapText(result, 20)
+blueWin( "`r`n`r`n    " A_Clipboard "`n`n" result "`r`n`r`n ", 0)
+        return
+    }
+    return "找不到該單字的解釋"
+}
+
+
+
+
+
+
+;@ 智慧中英混排斷行 fx ----WrapText(str, maxW := 36)
+; ==========================================
+; 智慧中英混排斷行函數（中文字寬=2、英數字寬=1、不切斷英文單詞、換行補4空格）
+; 呼叫函數：設定每行最大視覺寬度為 36（1個中文字=2，1個英數字=1）
+; result := WrapText(txt0, 36)
+; ==========================================
+oaTxtPos:=1
+WrapText(str, maxW) {
+Global oaTxtPos
+    out := "", pad := Max(0, oaTxtPos - 1), sp := pad ? Format("{:" pad "}", "") : ""
+    for line in StrSplit(str, "`n", "`r") {
+        curW := 0, pos := 1
+        while (pos <= StrLen(line)) {
+            if RegExMatch(line, "[A-Za-z0-9\-/]+|.", &m, pos) {
+                tok := m[0], pos += StrLen(tok), tokW := 0
+                if (curW = 0 && Trim(tok) = "")
+                    continue
+                loop parse, tok
+                    tokW += (Ord(A_LoopField) > 127) ? 2 : 1
+                if (curW > 0 && curW + tokW > maxW)
+                    out .= "`n" sp, curW := 0, origLen := StrLen(tok), tok := LTrim(tok), tokW -= (origLen - StrLen(tok))
+                out .= tok, curW += tokW
+            }
+        }
+        out .= "`n"
+    }
+    return RTrim(out, "`n")
+}
+
+
+
+
+;-------------------- Gui藍色小窗口 --------------------
+;@3.Gui藍色小窗口，雙擊關閉
+;blueWin("`r`n`r`n    不自己動消失  `r`n`r`n ", 0)
+;blueWin("`r`n`r`n    5s消失...  `r`n`r`n ", 5)
+blueWin(txtTip, t){
+    if WinExist("[GuiTip]")
+    WinClose
+
+GuiTip0 := Gui("+Border +AlwaysOnTop +ToolWindow +Owner", "[GuiTip]", )
+GuiTip0.BackColor := "Aqua"
+
+guiTip0.SetFont("s15 w1000", "norm")
+g0txt := GuiTip0.Add("Text", "vtxt R1 x0 y0", txtTip)
+g0txt.OnEvent("DoubleClick", (*) => GuiTip0.Destroy()) ; 雙擊關閉
+g0txt.GetPos(, , &w0, &h0)
+GuiTip0.Show("NoActivate w" w0+2 " h" h0)
+;WinSetAlwaysOnTop 1, "time00"
+
+if t = 0 					;不自動消失窗口
+return
+
+SetTimer () => GuiTip0.Destroy(), "-" . t . "000"
+}
+
+;-------------------- /Gui藍色小窗口/ --------------------
+
+
+
+
+
+
+
+
+
+
+
+
+;@ ----------Hotkey----------
+#HotIf WinActive("ahk_id " guiMain0.Hwnd)
+^Left::{
+    ;global L_lv, curIdx
+    L_lv.Focus()
+    L_lv.Modify(curIdx ? curIdx : 1, "Focus Select Vis")
+}
+
+;@@ 上一題 < ------ PrevQA()
+~Left::PrevQA()
+;@@ 下一題 ↓ Down--- NextQA()
+~Right::NextQA()
+
+;@@ 發聲 RCtrl ---googleTTS(editQ.Value)
+~RCtrl::googleTTS(editQ.Value)
+;RCtrl::
+
+
+
+#HotIf
+guiMain0.OnEvent("Close", gui0x)
+gui0x(thisGui){
+ExitApp
+}
+
+
