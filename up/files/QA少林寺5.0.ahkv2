@@ -40,6 +40,7 @@ maxW := 52                           ;單選題在選擇裡的字寬
 ;----------------------預設定 ini-----------------------
 iniTxt:="
 (
+
 ;通用設定 --------iniSet0["fontSize"]
 [set0]
 fontSize=14
@@ -47,7 +48,11 @@ revQA=0
 showAns=1
 showTips=1
 randomQ=0
-sound=1
+sound=0
+tab=2
+currOpen=C:\Users\paopaoloung\OneDrive\[ahk]\[ahkTools]\[toolV2]\QA少林寺\QALib\clinicalStudy\cliMC.txt
+
+
 
 ;家用電腦設定----- ini["guiW"]
 [TABLET-NEMJVN0G]
@@ -80,6 +85,14 @@ M_tabH=500
 ;所有按鈕-高度
 btnH=30
 editTimerW=50
+
+
+[FileList]
+Count=3
+1=cliMC.txt|C:\Users\paopaoloung\OneDrive\[ahk]\[ahkTools]\[toolV2]\QA少林寺\QALib\clinicalStudy\cliMC.txt
+2=preposition1.0QCAT.txt|C:\Users\paopaoloung\OneDrive\[ahk]\[ahkTools]\[toolV2]\QA少林寺\QALib\Eng\preposition1.0QCAT.txt
+3=eng001QA.txt|C:\Users\paopaoloung\OneDrive\[ahk]\[ahkTools]\[toolV2]\QA少林寺\QALib\Eng\eng001QA.txt
+
 )"
 ;-------------------- /預設定 ini/ ---------------------
 
@@ -647,17 +660,30 @@ tabCtrls(idx){
         ctl.Visible := 1
 }
 
-tabCtrls(1)    ;預設顯示第1組控件
 
 ; ━━━━━━━━━━ [/Tab 控件分組/] ━━━━━━━━━━
 
 ;@ GUI ----------------guiMain0.show()
 y0 := Floor((t / scale) + (monH - ini["guiH"])*0.5)
 guiMain0.Show("xcenter w" ini["guiW"] " h" ini["guiH"] " y" y0)
+
+;-------------------- MCQ-tip 小窗口 --------------------
+;一定要放這裡，以免預設tab.value=2 時 呼叫不出 guiTip1
+guiTip1 := Gui("+Border +ToolWindow +Resize +AlwaysOnTop", "[QTip 提示/解題/筆記]")
+;guiTip1.BackColor := "Aqua"
+guiTip1.SetFont("w500 s" iniSet0["fontSize"], "norm")
+g1txt := guiTip1.Add("Edit", "x10 y10 w400 h600", "")
+g1txt.GetPos(&x0, &y0, &w0, &h0)
+;-------------------- /MCQ-tip 小窗口/ --------------------
+
+tab.Value:=Integer(iniSet0["tab"])
+tabCtrls(tab.Value)    ;預設顯示第1組控件
+
 if (iniSet0["currOpen"] != "" && FileExist(iniSet0["currOpen"])) {
     orgTxt := FileRead(iniSet0["currOpen"], "UTF-8")
     orgLoc := iniSet0["currOpen"]                                       ;初始時預設
-    QA(orgTxt)
+    ;QA(orgTxt)
+OnTabChg(tab, 0)
 }
 
 
@@ -1160,13 +1186,6 @@ SetTimer () => GuiTip0.Destroy(), "-" . t . "000"
 }
 ;-------------------- /Gui藍色小窗口/ --------------------
 
-;-------------------- MCQ-tip 小窗口 --------------------
-guiTip1 := Gui("+Border +ToolWindow +Resize +AlwaysOnTop", "[QTip 提示/解題/筆記]")
-;guiTip1.BackColor := "Aqua"
-guiTip1.SetFont("w500 s" iniSet0["fontSize"], "norm")
-g1txt := guiTip1.Add("Edit", "x10 y10 w400 h600", "")
-g1txt.GetPos(&x0, &y0, &w0, &h0)
-;-------------------- /MCQ-tip 小窗口/ --------------------
 
 
 
@@ -1199,6 +1218,7 @@ g1txt.GetPos(&x0, &y0, &w0, &h0)
 #HotIf
 guiMain0.OnEvent("Close", gui0x)
 gui0x(thisGui){
+IniWrite(tab.Value, iniFile, "set0", "tab")
 ExitApp
 }
 
