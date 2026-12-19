@@ -1,0 +1,290 @@
+﻿#SingleInstance force
+CoordMode "ToolTip", "Screen"
+TraySetIcon("shell32.dll", 250)
+
+MonitorGetWorkArea(, , , &screenW, &noTaskbarH)  ;进度条GUI用
+
+/*-----------------------------------------------
+雙擊窗口轉變模式		mouse、keyboard無活動時提示時間/活動時亦提示時間
+• 綠色 (onOff = 1，活動模式)：每 15 分鐘（00、15、30、45 分）都會跳藍色報時視窗，且閒置超過 10 分鐘（lockTime）會自動鎖機。
+• 黃色 (onOff = 0，休息模式)：不會自動鎖機，且只有在鍵盤滑鼠閒置超過 5 分鐘（t0）時，才會在每 15 分鐘跳藍色報時視窗（避免打擾）。
+
+右擊窗口		執行shutDown關機模式
+shutDown模式：
+單click最後一行按鈕	暫停/運行倒計時
+双Click			重置設定
+-----------------------------------------------*/
+
+;---------------- 設置 ----------------
+;shutDown
+timeGuiH := 25
+winW := 400				;shutDown窗口寬度
+iMargin0 := 20				;左邊界
+iWorkAreaW := winW - (iMargin0 * 2)	;按鈕寛度
+smBtnW := iWorkAreaW / 5		;小按鈕寛度
+lockTime := 10*60000			;鎖機時間/10分鐘
+
+;clock
+onOff := 1		;1/0 活動/休息提示
+t0 := 5 * 60 * 1000	;休息時：鼠標、鍵盤無活動時間 5 = 分鍾會（00、15、30、45 分）跳藍色報時視窗
+lockOnOff := "off"
+x := 0
+alertTime0 := "00"
+;---------------- /設置/ ----------------
+
+;@============ 一、clockGUI ============
+TimeString := FormatTime("HH12MISS", "hh:mm")
+timeGui := Gui("+AlwaysOnTop -Caption +ToolWindow", "time00")
+timeGui.MarginX := 0, timeGui.MarginY := 0
+timeGui.BackColor := "00ff00"
+timeGui.SetFont("s12 bold")
+CoordText := timeGui.Add("Text", "x1 y0", TimeString)
+CoordText.OnEvent("DoubleClick", togglesClockTip)
+
+;@▇ 雙擊
+togglesClockTip(*) {					;雙擊轉模式
+    Global
+    onOff := !onOff
+    ToolTip (onOff ? "活動時提示.........`n每 15min（00、15、30、45 分）跳藍色報時`n閒置超過 10 min(lockTime)自動鎖機。" : "休息時提示....`n不鎖`n輸入閒置>5min，每 15min 跳藍色報時") onOff
+    SetTimer () => ToolTip(), -5000
+    timeGui.BackColor := onOff ? "00ff00" : "FFFF00"   ;FFFF00 ;EEAA99
+}
+
+;@▇ 按右鍵時的功能
+CoordText.OnEvent("ContextMenu", rClickfx)		;右擊顯示關機選項
+rClickfx(*) {
+    ;run "C:\Users\paopaoloung\OneDrive\[ahk]\[ahkTools]\[toolV2]\倒計時關機.ahk"
+    guiCloseWin0.Show("x100 y200 center w" winW)
+    SetTimer openScreenSaver, -60000
+    ;SetTimer () => openScreenSaver(), -60000		;初始啟動ScreenSaver時間
+    ;SetTimer () => closeScreen0(),  -1000		;關閉屏幕但個停音樂
+    starCount()
+}
+
+timeGui.Show("x2 y0 NoActivate")					;▇顯示clock
+
+UpdateOSD()
+;------------------------------ 每分鍾更新1次時間 ------------------------------
+UpdateOSD(*) {
+    Global
+    ;------------ 更新左上角時間 ;------------
+    TimeString := FormatTime("HH12MISS", "hh:mm")
+    CoordText.Value := TimeString
+    if (TimeString = alertTime0) {
+        MsgBox alertTime0
+        ToolTip "", , , 10
+    }
+    ;------------ /更新左上角時間/ ;------------
+
+    if (onOff = 1 && lockOnOff != "on") {    ;預設，工作時都提示
+        if (A_TimeIdle >= lockTime) {
+            lockOnOff := "on", lockAll()
+            blueWin("`r`n`r`n    input locked...`r`n`r`n ", 3)
+            ToolTip "L", 2, A_ScreenHeight-20, 3
+        }
+        if (A_Min = 15 || A_Min = 30 || A_Min = 45 || A_Min = "00")
+            blueWin(TimeString, 3)
+    }
+
+;@設置休息時是否提示
+    if (onOff = 0 && A_TimeIdle >= t0) {   ;休息時才提示 (t0 = 5分鍾)
+        if (A_Min = 15 || A_Min = 30 || A_Min = 45 || A_Min = "00")
+            blueWin(TimeString, 3)
+    }
+}
+;------------------------------ /每分鍾更新1次時間/ ------------------------------
+
+;-------- 秒到零時執行計時 --------
+SetTimer time0, 500
+time0() {
+    if (A_Sec = 0) {
+        ToolTip
+        SetTimer time0, 0	;停止自身計時
+        UpdateOSD()
+        SetTimer(UpdateOSD, 60000)		;● 60s更新一次左上角時間
+    }
+}
+;-------- /秒到零時執行計時/ --------
+;============ /一、clockGUI/ ============
+
+;-------------------- 二、shutDownGUI --------------------
+guiCloseWin0 := Gui("", "closeWinClock")
+guiCloseWin0.BackColor := "Aqua"
+guiCloseWin0.SetFont("bold s20")
+guiCloseWin0.MarginX := iMargin0	;設置左邊界
+
+;@第一個按鈕
+guiCloseWin0.Add("Button", "w" iWorkAreaW, "立即強制關機").OnEvent("Click", closeWinNow)
+
+;@小時下拉框
+hr0 := guiCloseWin0.Add("DropDownList", "section vcHr Choose2 w" iWorkAreaW/3, ["0","1","2","3","4","5","6","7","8","9","10","11","12"])
+hr0.OnEvent("Change", starCount)
+guiCloseWin0.Add("Text", "x+ ys", "時")
+
+;@分鍾下拉框
+min0 := guiCloseWin0.Add("DropDownList", "x+15 ys vcMin Choose2 w" iWorkAreaW/3, ["0","2","20","30","40","50","59"])
+min0.OnEvent("Change", starCount)
+guiCloseWin0.Add("Text", "x+ ys", "分")
+
+;@最後一個按鈕：顯示倒計時
+star0 := "▶"
+reset0 := guiCloseWin0.Add("Button", "section xs center w" iWorkAreaW - smBtnW*2, "重置 " star0)
+reset0.OnEvent("Click", onOffs)			;按鈕單擊
+onOffs(*) {
+    SetTimer openScreenSaver, 0
+    ControlSetText hr2 ": " min2 ": " ss2 "  || (雙擊重置)", reset0
+    Pause -1
+}
+reset0.OnEvent("DoubleClick", starCount)		;按鈕雙擊
+
+;@屏保按鈕
+guiCloseWin0.Add("Button", "ys w" smBtnW " x+2", "屏保").OnEvent("Click", (*) => (Sleep(3000), openScreenSaver()))
+;@啟動 ScreenSaver
+openScreenSaver(*) {
+    Sleep 500
+    SendMessage 0x0112, 0xF140, 0,, "Program Manager"
+    ;run "C:\Windows\System32\scrnsave.scr"
+}
+;-------------------- /二、shutDownGUI/ --------------------
+
+;@----------------- 三、鬧鐘 -----------------
+guiCloseWin0.Add("Button", "ys x+ w" smBtnW, "鬧鐘").OnEvent("Click", alertBtn0)
+alertBtn0(*) {
+    Global
+    SetTimer countDown, 0
+    SetTimer openScreenSaver, 0
+    guiCloseWin0.Hide()
+    alertHr0.Text := FormatTime("", "hh")
+    alertMin0.Text := FormatTime("", "mm")
+    alertGui.Show()
+}
+
+alertGui := Gui("AlwaysOnTop +Caption", "鬧鐘")
+alertGui.OnEvent("Close", (*) => (alertTime0 := "00", ToolTip(,,, 10)))
+
+alertGuiFontSize := 20
+alertGui.SetFont("bold s" alertGuiFontSize)
+alertHr0 := alertGui.Add("DropDownList", "section vcHr1 w" iWorkAreaW/4, ["00","01","02","03","04","05","06","07","08","09","10","11","12"])
+alertHr0.Text := FormatTime("", "hh")
+alertGui.Add("Text", "ys x+", "hr")
+
+alertMin0 := alertGui.Add("ComboBox", "ys Choose1 vcMin1 w" iWorkAreaW/4, ["00","05","10","20","30","40","50","59"])
+alertGui.Add("Text", "ys x+", "min")
+alertMin0.Text := FormatTime("", "mm")
+
+alertGui.Add("button", "ys valertBtn1 w" iWorkAreaW/4 " h" alertGuiFontSize/5*9, "确定").OnEvent("click", alertBtnFx)
+alertBtnFx(*) {
+    Global
+    txt0 := alertGui.Submit(false)	;txt0.變量  名稱(含v開頭)
+    alertTime0 := Format("{:02}:{:02}", Integer(txt0.cHr1), Integer(txt0.cMin1))
+    alertGui.Hide()
+    ToolTip alertTime0, 2, A_ScreenHeight-20, 10
+}
+;@----------------- /三、鬧鐘/ -----------------
+
+/*
+;@關閉 Screen
+closeScreen0(*) {
+SendMessage(0x0112, 0xF170, 2,, "Program Manager")
+}
+*/
+
+starCount(*) {
+    Global hr1 := Integer(hr0.Text), min1 := Integer(min0.Text), ss1 := 0, star0 := "▶"
+    SetTimer countDown, 1000
+}
+
+;-------------------- 倒計時 --------------------
+countDown(*) {
+    Global
+    if (hr1 <= 0 && min1 <= 0 && ss1 <= 0) {
+        SetTimer countDown, 0
+        closeWinNow()
+        return
+    }
+    if (--ss1 < 0) {
+        ss1 := 59
+        if (--min1 < 0 && hr1 > 0) {
+            min1 := 59
+            hr1--
+        }
+    }
+    ;-------------------- 加上前置零 --------------------
+    hr2 := Format("{:02}", hr1), min2 := Format("{:02}", min1), ss2 := Format("{:02}", ss1)
+    ;-------------------- /加上前置零/ --------------------
+    ControlSetText hr2 ": " min2 ": " ss2 "  " star0, reset0
+}
+;------------------- /倒計時/ -------------------
+
+closeWinNow(*) => Shutdown(5) ;强制+关机 (1+4)
+guiCloseWin0.OnEvent("Close", (*) => Reload())
+
+#HotIf WinExist("closeWinClock")
+NumpadEnter::openScreenSaver()
+#HotIf
+;------------------- /shutDownGUI/ -------------------
+
+;------------------------------- 鎖機 -----------------------
+ihLock := InputHook("L0") ; 建立全局鍵盤攔截器（免管理員權限）
+ihLock.KeyOpt("{All}", "S") ; 靜默吞掉所有按鍵
+ihLock.KeyOpt("{RControl}", "-S") ; 放行右Ctrl以便連按6下解鎖
+
+lockAll(*) {
+    Global
+    KeyWait "Control"
+    ToolTip x, 2, A_ScreenHeight-20, 3
+    if (lockOnOff = "on") {
+        ihLock.Start()
+        DllCall("ClipCursor", "Ptr", Buffer(16, 0)) ; 將滑鼠游標鎖死在螢幕左上角(0,0)
+        timeGui.BackColor := "000000"
+        CoordText.SetFont("cWhite")
+    } else {
+        ihLock.Stop()
+        DllCall("ClipCursor", "Ptr", 0) ; 釋放滑鼠游標
+        timeGui.BackColor := "00ff00"
+        CoordText.SetFont("cDefault")
+        blueWin("  解鎖...", 3)
+        Sleep 2000
+    }
+    SetTimer () => ToolTip(,,,3), -1500
+}
+
+#HotIf (lockOnOff = "on") ; 鎖定期間攔截所有滑鼠點擊與滾輪
+LButton::
+RButton::
+MButton::
+WheelUp::
+WheelDown::return
+#HotIf
+
+~Rctrl::{
+    Global
+    if !GetKeyState("Rctrl", "P")	;非物理按鍵触發時
+        return
+    x++
+    if (lockOnOff = "off" && onOff = 1)
+        lockOnOff := "on"
+    else if (x >= 6)
+        lockOnOff := "off", x := 0
+    lockAll()
+}
+;------------------------------- /鎖機/ -----------------------
+
+;-------------------- Gui藍色小窗口 --------------------
+blueWin(txtTip, t) {
+    if WinExist("[GuiTip]")
+        WinClose
+    tick := ""
+    GuiTip0 := Gui("+Border +AlwaysOnTop -Caption +Owner", "[GuiTip]")
+    GuiTip0.BackColor := "Aqua"
+    GuiTip0.SetFont("s15 w1000", "norm")
+    g0txt := GuiTip0.Add("Text", "vtxt x10 y0", txtTip (t ? " " t "s..." : ""))
+    g0txt.OnEvent("DoubleClick", (*) => (tick && SetTimer(tick, 0), GuiTip0.Destroy()))
+    g0txt.GetPos(, , &w0, &h0)
+    GuiTip0.Show("NoActivate w" w0+12 " h" h0)
+    WinSetAlwaysOnTop 1, "time00"
+    if (t > 0)
+        SetTimer(tick := () => (--t > 0 ? g0txt.Value := txtTip " " t "s..." : (SetTimer(tick, 0), GuiTip0.Destroy())), 1000)
+    return GuiTip0
+}
+;-------------------- /Gui藍色小窗口/ --------------------
