@@ -1,0 +1,1076 @@
+﻿
+
+
+
+
+;@hotString	//後為熱字串描述---------- [文本片段第1行 熱字串+描述]
+1. 普通單行內容			---------- [直接貼上]
+    &a.☐ ☐ 普通單行內容		---------- [&位於第1位，a大小寫字母/數字快選，貼上普通單行內容]
+2. 內容行一換行`r`n內容行二		---------- [遇`r`n會自動分行. ``r``n會貼上`r`n]
+3. -----[分隔]-----		---------- [分隔線符號]
+4. ---------- [忽略行		---------- [10個減號+空格+開中括號，忽略行]
+5. 自訂菜單[...] || 替換菜單長內容 	---------- [自訂菜單後會加上[...]；變量為hotString+菜單位置，貼上替換內容]
+6. 自訂功能 ||fx{ 替換菜單的內容 	---------- [功能寫在主腳本上，貼上function名稱使用]；
+7. 開啟文件/網址 ||run{ 文件/網址位置 	---------- [功能寫在主腳本上，貼上function名稱使用]；
+8. 菜單分頁||>			---------- []
+	>|分頁菜單內容一	---------- []
+	>|分頁菜單內容二	---------- []
+
+*  LCtrl + RCtrl			---------- [開/關符號插入，已選擇的字  ||  >p> ]
+*  禁用 .f .mb, `` 熱字串		---------- [一些保留字符]
+    .f	---------- [符號熱字串]
+    .mb	---------- [模版]
+    ``	---------- [2個佔位符]
+
+
+
+;@.ab|.cd|.ef	//例子
+aaaaaa
+bbbbb
+cdcccccc
+
+
+
+
+
+
+;@.lz	//語錄，這是個例子
+功能：監測鍵盤按鍵 waitKeyString ||fx{ waitKeyString
+功能：密碼提示➜長串加密數字 psdNum2str ||psd{ 415454
+功能：調用checkbox模塊 chkBoxWin ||fx{ chkBoxWin
+開啟文件/網址 ||run{ https://www.google.com/
+開啟txt文件 ||run{ c:\abcd\abc.txt
+簡單選擇貼上
+多行文本貼上：`r`n換行，緣，妙不可言。
+&z.  快選鍵 z 一般為最最常用項，貼上
+含有二級菜單的行 ||>
+	>|二級菜單行1
+	>|二級菜單行2
+二級菜單2 ||>
+	>|二級菜單行22
+	>|二級菜單行33
+-----[分隔]-----
+&b.  自訂菜單 - 貼上另外內容 || 語錄的自訂菜單`r`n內容[......]
+
+
+
+
+
+
+;---------- [  <---忽略的分隔(上下都要隔兩行才不會出錯)
+
+
+
+;-------------------- [autoHotKey代碼] --------------------
+
+
+
+;@---------- [a] ----------
+;@.a	//最常用，以 a 起始的指令
+用户的登录名-A_UserName || A_UserName
+A_IsAdmin-ToolTip檢查有無管理員权限 || ToolTip "管理員身份 " A_IsAdmin ".....0 無 / 1 有"
+
+
+
+
+
+
+
+
+
+;@.ac	//
+A_Clipboard
+A_Clipboard := 
+
+
+
+
+
+
+
+;@.admin	//
+ToolTip檢查有無管理員权限-A_IsAdmin || ToolTip "管理員身份 " A_IsAdmin ".....0 無 / 1 有"
+
+
+
+
+
+
+
+;@.ai	//
+A_Index
+
+
+;@.al	//A_Loop
+&f.  A_LoopField
+A_LoopFileName
+A_LoopRegName
+A_LoopReadLine
+
+
+
+
+
+;@.ahk	//
+AHKV2說明 ||run{ https://wyagd001.github.io/v2/docs/
+-----[分隔]-----
+AHK初始模版 ||pasteTemplate{ AHKtemplate\AHK初始模版.ahkv2
+
+
+
+;@.alf	//A_Loop起始的命令
+A_LoopField
+
+
+
+;@.ac	//A_Clipboard起始的命令
+A_Clipboard
+-----[分隔]-----
+A_Clipboard := 
+
+
+
+;@.at	//A_Tab
+A_Tab
+
+
+
+;@---------- [b] ----------
+
+;@.bl	//變量
+ahk變量-長內容賦值 || x := "`r`n(`r`n`r`n)"`r`n
+Jan, Feb-轉變為01月,02月 || monthMap := Map(`r`n  "Jan", "01", "Feb", "02", "Mar", "03", "Apr", "04",`r`n  "May", "05", "Jun", "06", "Jul", "07", "Aug", "08",`r`n  "Sep", "09", "Oct", "10", "Nov", "11", "Dec", "12"`r`n)`r`n;Month0 := monthMap.Get(txt_y[2])`r`n
+變量.txt ||run{ txt資料庫\變量.txt
+
+
+
+
+
+
+
+
+;@.bw	//
+blueWin("女鬼桥怨鬼楼", 5)
+
+
+
+
+
+
+
+
+
+
+
+
+
+;@---------- [c] ----------
+;@.clip	//Clipboard
+A_Clipboard
+A_Clipboard := 
+A_Clipboard := A_Clipboard    ;復制文件to純文本
+&a.  Clip0 := ClipboardAll()
+&o.  OnClipboardChange fx
+-----[分隔]-----
+&w.  ClipWait
+
+
+;@.col	//color顏色
+淺肉色 FFDD99 || FFDD99
+暗粉紅 EEAA99 || EEAA99
+淺灰 C0C0C0 || C0C0C0
+-----[分隔]-----
+黑 || 000000
+淺灰 || C0C0C0
+深灰 || 808080
+-----[分隔]-----
+酒紅 || 800000
+鮮紅 || FF0000
+-----[分隔]-----
+紫 || 800080
+紫紅 || FF00FF
+-----[分隔]-----
+墨綠 || 008000
+-----[分隔]-----
+淺黃 || FFFF00
+-----[分隔]-----
+黑藍 || 000080
+藍 || 0000FF
+淺藍 || 00FFFF
+
+
+
+;@.ctrl	//Gui控件
+控件變量.Value	;返回项目的位置号
+控件變量.Text	;获取控件文本
+控件變量.Choose	;改变DropDownList等选择
+控件變量.Add
+控件變量.Delete
+-----[分隔]-----
+sEdit0.Value := FileRead("C:\My File.txt")	;改變edit控件內容
+
+
+
+
+;@.cw	//
+&w.  ClipWait
+
+
+
+
+;@---------- [d] ----------
+
+;@.date	//日期
+今天日期-FormatTime(, "yyyy/MM/dd") || todayDate0 := FormatTime(, "yyyy/MM/dd")
+
+
+
+;@.db	//Double
+&c.  DoubleClick
+
+
+;@---------- [e] ----------
+;@.edit	//
+Run 'edit ' A_ScriptFullPath
+-----[分隔]-----
+&e.  Edit選項 ||fx{ chkBoxWin
+&e.  mainGui.Add("Edit", "w600", "預設文字")
+
+
+;@.esc	//
+~Esc::ExitApp
+~Esc::tooltip "關閉ing" || ~Esc::exit0()`r`nexit0(*){`r`nToolTip "【" A_ScriptName "】關閉ing..."`r`nsleep 2000`r`nExitApp`r`n}`r`n
+
+
+
+;@.exp	//打開
+打開explorer.exe ||run{ C:\Windows\explorer.exe
+
+
+
+
+
+;@---------- [f] ----------
+;@.file	//file
+&r.  FileRead("...") || txt0 := FileRead("C:\AddressList.txt")
+&a.  FileAppend txt0, "C:\List.txt", "`n UTF-8"
+&o.  FileOpen("文件名稱", "讀/寫/增加") - 持續打开文件操作 || FileObj := FileOpen("Filename", "r/w/a", "UTF-8")	;read/write/add
+-----[分隔]-----
+Loop Files, "文件位置\*.txt", "R"	;DFR: 包含目录(文件夹)/包含文件/递归到子目录
+Loop Files||>
+	>|A_LoopFileName
+	>|A_LoopFileExt
+	>|A_LoopFileFullPath
+	>|A_LoopFileDir	;目录路径
+	>|A_LoopFileTimeModified	;文件最后修改的时间
+	>|A_LoopFileTimeAccessed	;文件最后访问的时间
+	>|A_LoopFileAttrib	;当前检索文件的属性
+	>|A_LoopFileSize	;当前检索文件的大小, 以字节为单位
+	>|A_LoopFileSizeKB
+	>|A_LoopFileSizeMB	;当前检索文件的大小, 以 Mb 为单位
+-----[分隔]-----
+&m.  FileMove "C:\Folder1\*.txt", "D:\New Folder\*.bkp"
+&e.  FileExist("D:\Docs\*.txt")
+&d.  FileDelete "C:\temp files\*.tmp"
+&c.  FileCopy "C:\*.txt", "C:\My Folder", 1	;简单地复制; 1: 覆盖现在的文件
+-----[分隔]-----
+&d.  DirMove fileLocA, fileLocB, "0/1/2/R"		;不覆盖/1.2覆盖/R 重命名目录
+-----[分隔]-----
+FileEncoding "UTF-8"
+SelectedFolder := DirSelect(*C:\MyFolder, 3)	;显示选择文件夹对话框
+DirCopy - 複制文件夾 || DirCopy "C:\My Folder", "C:\Copy of My Folder", 1	;1: 覆盖现在的文件
+DirCreate - 创建文件夹 || DirCreate "C:\Test1\My Images\Folder2"
+DirDelete - 删除文件和子目录 || DirDelete "C:\Download Temp", 1	;删除 1:包括文件和子目录/0:仅限于空目录
+DirMove - 重命名(不移动)目錄到另一个位置 || DirMove "C:\MyFolder", "C:\NewLocation\MyFolder", "R"	;重命名目錄到另一个位置(不是移动它)，只有完全成功/完全失败，不會部份移動
+DirMove - 移动文件夹及其內容 || DirMove "C:\MyFolder", "D:\MyFolder", 2`r`n;0: 不覆盖/1: 覆盖文件，但同名文件夾則移入而不覆盖/2: 覆盖同名文件夾；R: 重命名目录而不移动它
+if DirExist - 检查文件夹是否存在 || if DirExist("C:\Windows")
+-----[分隔]-----
+讀寫文件參考对象類型>文件对象
+
+
+;@.font	//
+&..  gui字體設置 ||fx{ chkBoxWin
+&z.  mainGui.SetFont("字體設置", "Verdana")  ; 优选字体.
+mainGui.SetFont("字體設置", "Arial")
+mainGui.SetFont("字體設置", "MS Sans Serif")
+华文行楷 - 毛筆簡體 || 华文行楷
+
+
+;@.for	//
+for x, y in dic0.OwnProps(){`r`n}
+
+
+
+;@.fcs	//Focus
+ControlFocus 自訂控件名, 窗口名稱
+
+
+
+;@---------- [g] ----------
+;@.g	//Global
+&b.  Global
+
+
+
+
+
+
+;@.get	//
+CaretGetPos - 文本輸入位置 ||     if CaretGetPos(&x0, &y0)`r`n    ToolTip "位置x", x0+15, y0
+-----[分隔]-----
+GetKeyState("CapsLock", "T") - T:获取切换状态 || GetKeyState("CapsLock", "T")
+state := GetKeyState("RButton")
+非物理按鍵触發時-if !GetKeyState || if !GetKeyState("Rctrl", "P"){	;非物理按鍵触發時`r`n	Return`r`n	}`r`n
+-----[分隔]-----
+EditGetLine(1, "控件名稱", "ahk_class Notepad") - 返回Edit控件中指定行的文本 || line1 := EditGetLine(1, "Edit1", "ahk_class Notepad")
+EditGetSelectedText - 返回Edit控件中选擇的文本 || sTxt0 := EditGetSelectedText("控件名稱" , "A")
+EditGetCurrentLine("控件名稱" , "A") - Edit控件中插入点的行号 || L0 := EditGetCurrentLine("控件名稱" , "A")
+EditGetLineCount("控件名稱" , "A") - Edit控件行数 || iL0 := EditGetLineCount("控件名稱" , "A")
+EditPaste "文字", "控件名稱" , "A" - 将文本粘贴到Edit控件的文本插入点处 || EditPaste "文字", "控件名稱" , "A"
+-----[分隔]-----
+&p.  窗口名.GetPos() - 檢測窗口座標x, y, 闊, 高 || mainGui.GetPos(&x0, &y0, &w0, &h0)
+&g.  窗口名.BackColor - 检索窗口背景色 || guiColor0 := mainGui.BackColor
+&g.  窗口名.BackColor := 顏色 - 设置窗口背景色 || mainGui.BackColor := 顏色
+-----[分隔]-----
+最近执行的热键 - A_ThisHotkey || A_ThisHotkey
+-----[分隔]-----
+&t.  WinGetTitle("A") - 獲得窗口名稱 || winTitle0 := WinGetTitle("A")	;獲得窗口名稱
+-----[分隔]-----
+&f.  ctrl0 := 窗口名稱.FocusedCtrl  ;不能用
+Title0 := mainGui.Title
+-----[分隔]-----
+win視窗標題欄高度-SysGet(35) || winTopBarH := SysGet(35)
+win工作區寬、高(不包括taskbar)-MonitorGetWorkArea || MonitorGetWorkArea(, , , &screenW, &noTaskbarH)
+
+
+
+
+
+;@.gg	//google
+ahk_class Chrome_WidgetWin_1
+ahk_exe chrome.exe
+
+
+
+;@.gh	//github
+github ||run{ https://github.com/paopaoloung
+
+
+
+
+
+
+
+;@.group	//group
+GroupAdd || GroupAdd "Gp1", "ahk_class Notepad"`r`nGroupAdd "Gp1", "ahk_class WordPadClass"`r`nGroupAdd "Gp1",`r`nGroupAdd "Gp1",`r`nGroupAdd "Gp1",`r`n#HotIf WinActive("ahk_group Gp1")
+
+
+
+
+
+
+;@.gui	//
+&..  控件設置 ||fx{ chkBoxWin
+&..  gui.Opt("+/-設置") ||fx{ chkBoxWin
+-----[分隔]-----
+&z.  mainGui := Gui("AlwaysOnTop -Caption", "窗口名稱")
+&o.  mainGui.Opt("+Resize -MaximizeBox +AlwaysOnTop")
+&..  Gui屬性||>
+	>|&t.  mainGui.Title := 新名稱
+	>|&b.  mainGui.BackColor := "d5b0fd"
+	>|&m.  mainGui.MarginX := 10
+&f.  mainGui.SetFont("bold s16", "Verdana")
+-----[分隔]-----
+&t.  gui.Add("文本") || mainGui.Add("Text", "section w1000", "文本文字")
+&e.  gui.Add("Edit編輯控件") || mainGui.Add("Edit", "section y+ vEDit01 w600", "預設文字")
+-----[分隔]-----
+&b.  gui.Add("按鈕") || mainGui.Add("Button", "default", "OK")`r`nmainGui.OnEvent("Click", buttonFx)`r`nbuttonFx(*) {`r`n  `r`n}`r`n
+&b.  ●按鈕控件旁邊位置計算 || BtnA := mainGui.Add("Button", "w120 h40 x30 y50", "悬停测试")`r`nBtnA.GetPos(&btnAx, &btnAy, &btnAw, &btnAh)`r`n	x0  := btnAX + btnAW`r`n	y0 := btnAy`r`n	h0 := btnAy + btnAh`r`n`r`n
+&b.  ●獲取某一控件高度統一使用 || salM.GetPos(, , , &edit1h)
+-----[分隔]-----
+&c.  gui.Add("CheckBox") - ☑多選框 || mainGui.Add("CheckBox", "vcBox0", "☑多選框")
+-----[分隔]-----
+&b.  gui.Add("ComboBox") - 可編輯下拉框 || mainGui.Add("ComboBox", "vcbbox0", ["文字一","文字二","文字三"])
+&g.  gui.Add("GroupBox") - 分组框 || mainGui.Add("GroupBox", "w200 h100", "框标题")
+&l.  gui.Add("Link") - 链接 || mainGui.Add("Link",, '文字<a href="https://www.autohotkey.com">link</a>文字')
+&l.  gui.Add("ListBox") - 高的選擇框 || mainGui.Add("ListBox", "r5 vColorChoice", ["文字一","文字二","文字三"])
+&r.  gui.Add("Radio") - ⦿單选小空圆 || mainGui.Add("Radio", "vMyRadio", "選擇圓點文字")
+&p.  gui.Add("Progress") - 水平滑动栏 || mainGui.Add("Progress", "w200 h20 cBlue vMyProgress", 75)
+&s.  gui.Add("StatusBar") - 狀態欄 || StaBar0 := mainGui.Add("StatusBar",, "狀態欄文字")`r`nStaBar0.SetText("選擇了" . RowCount . "行文字")
+&t.  gui.Add("Tab3") - 标签页 || mainGui.Add("Tab3",, ["标签页一","标签页二","标签页三"])
+&t.  Tab.UseTab("标签页二")  ;随后控件属于标签页二
+-----[分隔]-----
+MyListBox.Opt("-Redraw")  ;ListBox中添加大量的项目时, 在操作之前使用
+MyListBox.Opt("+Redraw")  ;在操作之后使用, 可以提高性能
+-----[分隔]-----
+&w.  窗口隱藏/毀滅/移動/最大.小化||>
+	>|&h.  mainGui.Hide()
+	>|&d.  mainGui.Destroy()
+	>|&m.  mainGui.Move(x0, y0, 寬, 高)
+	>|&m.  mainGui.Maximize()
+	>|&m.  mainGui.Minimize()
+	>|&r.  mainGui.Restore()
+-----[分隔]-----
+&s.  newValue := mainGui.Submit(false)	;newValue.變量  名稱(含v開頭)
+-----[分隔]-----
+&s.  mainGui.Show("AutoSize x55 y66 w300 h200")
+窗口關閉x時銷毀 || gui0.OnEvent("Close", gui0X)`r`ngui0X(thisGui) {`r`n  gui0.Destroy()`r`n}`r`n`r`n
+-----[分隔]-----
+gui模版00 ||pasteTemplate{ AHKtemplate\gui模版00.ahkv2
+
+
+
+
+
+
+
+;@---------- [h] ----------
+;@.hi	//HotIf
+&w.  HotIfWinActive
+HotIfWinActive "ahk_group CarForums"
+
+
+
+
+
+
+
+;@.hk	//hotkey
+~LCtrl & RCtrl::
+~LCtrl & LWin::
+~LCtrl & LAlt::
+~LCtrl & Space::
+-----[分隔]-----
+~LCtrl & NumpadEnter::
+~LCtrl & NumpadDot::
+~LCtrl & Numpad0::
+-----[分隔]-----
+~NumpadSub::ListHotkeys	;顯示腳本所使用的所有热键
+
+
+
+
+
+
+;@.hot	//
+#HotIf
+#HotIf WinActive - 激活熱鍵必須滿足條件 || #HotIf WinActive("ahk_class Notepad")
+#HotIf GetKeyState("Ctrl")
+
+
+
+
+
+
+
+
+;@bbab	//特殊編碼
+快psd：兔子吃草 ||psd{ 20919234952492221629315023689933707001483684626465210362647500151305762114335910
+mz ||psd{ 2769623495
+-----[分隔]-----
+一個：兔子吃草2 ||psd{ 20929234792492721614315013690833707001533684726480210972648600141305762112935904
+-----[分隔]-----
+飛龍：第一所 ||psd{ 00213002190022400219002270017300145001680022500150002260021500224001510015600156001580021400209002300016300202002090022500156002080021800207002130023500144002330022000216
+第一所文學 ||psd{ 002130021900224002190022700173001450016800225001500022600215002240015100156001560015800214002090023000163002020020900225001580015000210002180022600232002070016600167001540016100155001580014900212002230022100223
+第一所原創人生 ||psd{ 002130021900224002190022700173001450016800225001500022600215002240015100156001560015800214002090023000163002020020900225001580015000210002180022600232002070016600167001600016200155001580014900212002230022100223
+
+
+
+
+;@.hs	//hotString
+Hotstring "::btw", "by_the_way"
+Hotstring - ":?:" 熱字串, 功能Fx || Hotstring ":?:" hs[1], showMenu	;callback
+ListVars - 顯示當前行以上所有變量 || ListVars`r`nPause
+:?X:.sd::showMenu("sd")		;run function
+
+
+;@---------- [i] ----------
+;@.icon	//windows icon路徑
+C:\windows\System32\imageres.dll
+C:\windows\System32\shell32.dll
+C:\Windows\system32\pifmgr.dll
+C:\Windows\explorer.exe
+
+
+
+
+;@.if	//
+if (x0 = "" or y0 = "") {`r`n    `r`n  }`r`n
+if (y0 = "txt1"... or y0 = "txt5") {...} || if (y0 = "txt1" or y0 = "txt2" or y0 = "txt3" or y0 = "txt4" or y0 = "txt5") {`r`n    `r`n  }`r`n
+-----[分隔]-----
+&c.  if !ClipWait(1)  ; ClipWait 超时.
+-----[分隔]-----
+&f.  if FileExist("D:\Docs\*.txt")
+&f.  if not FileExist("D:\Docs\*.txt")
+-----[分隔]-----
+&d.  if DirExist("C:\Program*")	;检查文件夹是否存在
+&d.  if not DirExist("C:\Temp")
+if InStr(DirExist("C:\System Volume Information"), "H")	;检查文件夹指定属性
+-----[分隔]-----
+&w.  if WinExist("窗口名稱") - WinActivate ||     if WinExist("窗口名稱")`r`n        WinActivate`r`n    else`r`n        Run " "`r`n
+&w.  if not WinExist("窗口名稱")
+&w.  if WinWaitActive("窗口名稱") - WinWaitActive || if WinWaitActive("窗口名稱", , 2){`r`n  send "{LCtrl down}{LShift down}n{LCtrl up}{LShift up}"`r`n`r`n  }else{`r`n  MsgBox "WinWaitActive timed out."`r`n  }`r`n
+-----[分隔]-----
+&i.  if InStr(txt0, "搜索文字") {`r`n  `r`n}
+&s.  if StrLen(A_Clipboard) = 2
+-----[分隔]-----
+&g.  if !GetKeyState("NumpadAdd", "P")  ;按键已经被释放
+if !IsSet(變量) - 變量未賦值時 || if !IsSet(txt0)
+
+
+;@.ini	//
+Value := IniRead("myfile.ini", "section2", "key", "error")
+IniWrite "內容", "myfile.ini", "section2", "key"
+-----[分隔]-----
+讀取所有[Section]名稱 || SectionNames := IniRead("Filename")
+讀取指定[Section]下所有內容 || SectionTxt0 := IniRead("Filename", "Section")
+ini檔案要用 Notepad 保存為UTF-16LE才能讀取，用EmEditor保存的UTF-16LE無用！
+
+
+
+
+;@.ins	//
+InstallKeybdHook
+InstallMouseHook
+
+
+
+;@.ipbox	//InputBox
+InputBox("文字說明", "標題", "w250 h100", "默認內容") || ipBoxPsd := InputBox("文字說明一", "標題", "w250 h100", "默認內容")`r`nif ipBoxPsd.Result = "Cancel" {	;//OK`r`n    MsgBox "你輸入內容" ipBoxPsd.Value "但取消了。"`r`n  } else {`r`n    MsgBox "輸入內容" ipBoxPsd.Value "'."`r`n}`r`n`r`n
+
+
+
+
+;@---------- [j] ----------
+;@.jh	//＃號
+&p.  Persistent
+&i.  #Include "C:\....ahk" - 檔案作為程式片段插入 || #Include "C:\....ahk"
+-----[分隔]-----
+#Include <庫文件> || #Include <FindText>`r`n;庫文件要放在AHK執行檔根目錄：C:\Program Files\AutoHotkey\Lib文件夾裡`r`n;不必帶後綴 *.ahk
+#Include <插入已有庫文件>||>
+	>|#Include <OCR>
+	>|#Include <FindText>
+	>|#Include <tooltip-sGui藍色小窗口>`r`n;blueWin("深渊鲨难", 6)
+庫文件-FindText.ahk ||run{ C:\Program Files\AutoHotkey\v2\Lib\FindText.ahk
+-----[分隔]-----
+&h.  #HotIf - 關閉熱鍵的上下文相関性  || #HotIf
+#HotIf WinActive - 指定窗口激活熱鍵才生效 || #HotIf WinActive("ahk_class Notepad") or WinActive(窗口名)
+#HotIf WinExist - 指定窗口存在熱鍵才生效 || #HotIf WinExist("ahk_class Notepad") or WinExist(窗口名)
+
+-----[分隔]-----
+&n.  #NoTrayIcon - 不顯示託盤圖標 || #NoTrayIcon
+-----[分隔]-----
+&r.  #Requires AutoHotkey v2.0
+-----[分隔]-----
+&s.  #SingleInstance force
+-----[分隔]-----
+&w.  #Warn All, Off - 禁用所有警告 || #Warn All, Off
+#Warn VarUnset, Off - 禁用變量未初始化警告 || #Warn VarUnset, Off
+-----[分隔]-----
+#SuspendExempt	;从Suspend中豁免以下热键
+#SuspendExempt False  ;以下热键/热字符串不能在Suspend中豁免.
+
+
+
+
+
+
+
+
+;@---------- [k] ----------
+;@.kb	//
+> 監視鍵盤按鍵 ||fx{ waitKeyString
+&l.  LButton
+&r.  RButton
+&m.  MButton
+WheelDown
+-----[分隔]-----
+&e.  Esc
+&d.  Del
+-----[分隔]-----
+NumpadDot
+-----[分隔]-----
+&a.  NumpadAdd
+&-.  NumpadSub
+&x.  NumpadMult
+&/.  NumpadDiv
+-----[分隔]-----
+Launch_App1	;打开我的电脑
+Launch_App2	;打开计算器
+-----[分隔]-----
+PrintScreen
+Pause
+
+
+;@.key	//
+KeyHistory 0 - 停用按鍵歷史 || KeyHistory 0
+-----[分隔]-----
+KeyWait "Control" - 等待按鍵被釋放 || KeyWait "Control"
+KeyWait "Control", "D T3"	;D/U down/up, T:等待時間內按下
+-----[分隔]-----
+探測快按2次RControl || ~RControl::`r`n{`r`n    if (A_PriorHotkey != "~RControl" or A_TimeSincePriorHotkey > 400) {`r`n	KeyWait "RControl"`r`n	return`r`n    }`r`n`r`n    MsgBox "两次按下右 control 键."`r`n}`r`n
+
+
+
+;@---------- [l] ----------
+;@.lock	//
+BlockInput "On"	;On/Off 鼠标和键盘输入都无效，需管理员权限
+-----[分隔]-----
+BlockInput "Send"	;SendMode "Event"/Send/SendText時屏閉鼠標鍵盤輸入，需管理员权限
+BlockInput "Mouse"	;Click, MouseMove或MouseClickDrag時屏閉鼠標輸入，需管理员权限
+BlockInput "SendAndMouse"
+-----[分隔]-----
+BlockInput "Default"	;同时关闭 Send 和 Mouse 模式
+-----[分隔]-----
+BlockInput "MouseMove"
+BlockInput "MouseMoveOff"
+-----[分隔]-----
+&t. 詢門是否以管理員身份執行 ||pasteTemplate{ AHKtemplate\問以管理員執行代碼.ahkv2
+
+
+
+
+
+
+;@.loop	//
+&p.  Loop ik {`r`n  `r`n}`r`n
+&p.  Loop Parse, txt0, "`n", "`r"
+&f.  Loop Files, "文件位置\*.txt", "R"	;DFR: 包含目录(文件夹)/包含文件/递归到子目录
+-----[分隔]-----
+&n.  A_LoopFileName
+&e.  A_LoopFileExt
+&p.  A_LoopFileFullPath
+&d.  A_LoopFileDir	;目录路径
+&t.  A_LoopFileTimeModified	;文件最后修改的时间
+&t.  A_LoopFileTimeAccessed	;文件最后访问的时间
+&a.  A_LoopFileAttrib	;当前检索文件的属性
+&s.  A_LoopFileSize	;当前检索文件的大小, 以字节为单位
+&s.  A_LoopFileSizeKB
+&s.  A_LoopFileSizeMB	;当前检索文件的大小, 以 Mb 为单位
+
+
+;@---------- [m] ----------
+
+
+;@.menu	//
+Menu0 := Menu()
+Menu0.Add "E&xit", (*) => ExitApp()
+Menu0.Add "&File", FxOrSubMenu
+-----[分隔]-----
+MenuSelect "Untitled - Notepad",, "File", "Open"	;选择记事本的 File -> Open 菜单
+MenuSelect "Untitled - Notepad",, "1&", "2&"	;按菜单位置選擇
+
+
+;@.ms	//
+MouseClick "Right", 55, 233
+MouseMove 200, 100, 0, "R"   ;0瞬移100最慢
+-----[分隔]-----
+MouseGetPos &x0, &y0
+MouseGetPos , , &MsId, &MsCtrl
+-----[分隔]-----
+CoordMode "Mouse", "Screen/Window/Client"  ;桌面屏幕/活动窗口/活动窗口的工作区
+-----[分隔]-----
+XButton2-滑鼠側鍵(前) || XButton2
+XButton1-滑鼠側鍵(後) || XButton1
+-----[分隔]-----
+全局監測鼠標座標 ||run{ AHKtemplate\tools_全局監測鼠標座標.ahkv2
+
+
+
+
+
+
+
+;@.msg	//
+MsgBox 
+MsgBox "文字"
+-----[分隔]-----
+MsgBox - "多行文本" || MsgBox "`r`n  (`r`n    `r`n    `r`n    `r`n  )", "MsgTitle", "iconi"`r`n
+MsgBox - 是/否 || msg01 := MsgBox("xxx(按是 / 否)", "MsgTitle", "YesNo")`r`nif (msg01 = "Yes")`r`n{`r`n  `r`n}`r`n
+MsgBox - 超時選項 || msg01 := MsgBox("文字", , "Y/N T5")`r`nif msg01 = "Timeout")`r`n{`r`n    MsgBox "5s 未有動作"`r`n}`r`nelse if (msg01 = "No")`r`n{`r`n    `r`n    return`r`n}`r`n
+-----[分隔]-----
+MsgBox A_LoopField
+
+
+
+
+
+
+;@---------- [n] ----------
+
+
+;@.no	//
+NoActivate
+
+
+
+
+;@.np	//Numpad
+&d.  NumpadDot
+&+.  NumpadAdd
+&-.  NumpadSub
+&x.  NumpadMult
+&/.  NumpadDiv
+-----[分隔]-----
+&l.  NumLock
+&e.  NumpadEnter
+-----[分隔]-----
+Numpad9
+
+
+
+
+;@---------- [o] ----------
+;@.on	//
+mainGui.OnEvent("Close", fx)
+Btn.OnEvent("Click", fx)
+LBox0.OnEvent("DoubleClick", fx)
+mainGui.OnEvent("Escape", fx)
+LB := MyGui.Add("ListBox", "w640 r10")
+-----[分隔]-----
+onOff - 開關 ||     ;放在 {} 裡`r`n    static onOff := 1`r`n    if onOff {`r`n        BlockInput("MouseMove")`r`n    } else {`r`n        BlockInput("MouseMoveOff")`r`n    }`r`n    onOff := !onOff`r`n
+-----[分隔]-----
+枚舉數組 || For Index, Field in MyListBox.Text`r`n{`r`n    MsgBox "第" Index "個數組內容是" Field`r`n}`r`n
+
+
+
+;@---------- [p] ----------
+;@.per	//
+Persistent
+
+
+;@.ps	//
+PrintScreen
+
+
+
+;@---------- [q] ----------
+
+
+
+
+;@---------- [r] ----------
+;@.rd	//
+Random
+
+
+
+;@.re	//
+return
+
+
+;@.reg	//RegEx
+正則說明參考.txt ||run{ C:\Users\paopaoloung\OneDrive\[ahk]\正則說明參考.txt
+
+
+
+
+;@.rclick	//
+regedit - 恢复傳統右鍵選項 ||run{ AHKtemplate\traditionalRightClick.reg
+
+
+
+
+;@.run	//
+Run "notepad C:\e.txt" || run ""
+run - 變量pid || run "",,, &ahkPID0
+run - 變量pid-WinWaitActive || Run "mspaint",,, &pid0`r`nWinWaitActive "ahk_pid " pid0
+-----[分隔]-----
+run A_LoopField, , , &ahkPID0	`r`n;ProcessClose ahkPID0		;關閉相關腳本
+-----[分隔]-----
+Run "::{20D04FE0-3AEA-1069-A2D8-08002B30309D}"  ; 打开我的电脑
+Run "::{645FF040-5081-101B-9F08-00AA002F954E}"  ; 打开回收站
+Run A_MyDocuments  ; 打开用户的文档文件夹.
+-----[分隔]-----
+Run "文件或網址 參數1 參數2" , "工作目錄", "Max/Min/Hide", &变量引用
+
+
+;@---------- [s] ----------
+;@.s	//s開頭常用：send/string
+send "^c"
+send "^v"
+-----[分隔]-----
+InStr(txt0, "被搜字")
+txt_s := StrSplit(txt0, A_Space, ".")	; 忽略句点. txt_s[1]
+-----[分隔]-----
+Sort(txt0, "Random Z")	;z忽略最後空項
+Sort(txt0, "U Z")	;移除重复项
+Sort(txt0, "N D,")	; 数值排序, 使用逗号作为分隔符
+-----[分隔]-----
+StrReplace(txt0, A_Space, "+")
+SubStr("123abc789", 4, 3)	;返回abc. 將3改為-2 提取最后两个字符89
+
+
+;@.screen	//screenSaver
+启动屏幕保护程序-SendMessage 0x0112 || SendMessage 0x0112, 0xF140, 0,, "Program Manager"
+启动屏幕保护程序-run "C:\Windows\System32\scrnsave.scr" || run "C:\Windows\System32\scrnsave.scr"
+
+
+
+
+
+
+
+
+;@.sd	//send
+send "^c"
+send "^v"
+send "{down}"
+-----[分隔]-----
+SendMessage 0x0112, 0xF140, 0,, "Program Manager"
+-----[分隔]-----
+SendInput "{Backspace 4}"
+SendInput "{Backspace " strL0 "}"
+-----[分隔]-----
+SendText 'abcdefg'
+
+
+
+;@.set	//set...
+&t.  SetTimer fx, 1000
+&t.  SetTimer fx, 0	;省略fx則刪除自身
+&t.  SetTimer () => ToolTip(), -5000
+&t.  SetTimer () => sGui.Destroy(), -10000
+-----[分隔]-----
+&m.  SetDefaultMouseSpeed - 設定鼠標速度 || SetDefaultMouseSpeed 0`r`n;0(瞬时) - 100(最慢)
+&c.  SetStoreCapsLockMode - CapsLock狀態 False(不變) || SetStoreCapsLockMode False
+&s.  SoundSetMute - 靜音||SoundSetMute false  ;-1/false 切换/關閉主靜音
+-----[分隔]-----
+&f.  窗口變量.SetFont("設置", "Verdana")
+&..  gui字體設置 ||fx{ chkBoxWin
+&b.  mainGui0.BackColor := "EEAA99"
+-----[分隔]-----
+&t.  SetTitleMatchMode 1	;1開頭/2任意位置/3完全相同
+&t.  SetTitleMatchMode "RegEx"	;eg. WinActivate "Untitled.*Notepad"
+-----[分隔]-----
+&c.  CoordMode - 坐标模式 || CoordMode "Mouse/ToolTip/Caret/Menu/Pixel", "Screen/Window/Client"`r`n;桌面屏幕/活动窗口/活动窗口的工作区
+-----[分隔]-----
+&c.  SetControlDelay 0	;每次控件更改后产生尽可能小的延迟
+&k.  SetKeyDelay - Send/ControlSend鍵擊之間的延时 || SetKeyDelay 50
+&w.  SetWinDelay 10	;每次执行窗口函数(例如 WinActivate) 后的延时ms
+
+
+
+
+
+
+
+;@.show	//gui.show
+myGui.Show()
+myGui.Show("NoActivate x55 y66 w300 h200")
+-----[分隔]-----
+gui.Show屬性設置 ||fx{ chkBoxWin
+-----[分隔]-----
+NoActivate
+Center
+xCenter
+yCenter
+
+
+
+;@.si	//SingleInstance
+&f.  #SingleInstance force
+
+
+
+;@.sl	//sleep
+&5.  sleep 500
+&1.  sleep 1000
+&2.  sleep 2000
+
+
+;@.sor	//sort
+Sort 
+Sort(A_Clipboard)
+-----[分隔]-----
+Sort(txt0, "Random U") - 隨機、除重排序 || txt0 := Sort(txt0, "Random U")
+Sort(txt0, "U") - 移除重複項 || txt0 := Sort(txt0, "U")
+Sort(txt0, "D|") - 以 | 作為分隔符 || txt0 := Sort(txt0, "D|")	;以 | 作為分隔符
+
+
+
+
+
+
+
+
+;@.str	//string
+&r.  A_Clipboard := StrReplace(A_Clipboard, "``r``n", "",,, -1)`r`n;符合大小寫/&變量:儲存已替换的数量/最大替换数量 -1取代全部.
+-----[分隔]-----
+&i.  InStr(txt0, "被搜字")
+&i.  InStr(txt0, "被搜字", 1区分大小写, 起始搜索位置1, 返回第幾个匹配的位置)
+-----[分隔]-----
+&s.  StrSplit("內容", "分隔符", "忽略符") - 分隔字串 || txt_s := StrSplit(txt0, A_Space, ".")	; 忽略句点. txt_s[1] / txt_s[A_Index] / txt_s.length
+&s.  StrSplit(txt0) - 逐字符解析(省略分隔符) || aTxt := StrSplit(txt0)  ;aTxt[1]/aTxt[A_Index] / txt_s.length
+-----[分隔]-----
+&p.  SplitPath "路徑", &OutFileName, &OutDir, &OutExtension, &OutNameNoExt, &OutDrive
+-----[分隔]-----
+&s.  SubStr - 截取固定長度的字符 || x0 := SubStr("123abc789", 4, 3)  ;abc
+-----[分隔]-----
+&l.  iTxtL := StrLen(String)
+-----[分隔]-----
+WinGetText("a") || txt0 := WinGetText("a")
+ControlGetText("控件名", "窗口名稱") || txt0 := ControlGetText("控件名", "窗口名稱")
+-----[分隔]-----
+&a.  arr.Length - 數組/對象的長度 || 變量.Length
+&l.  StrLen(txt0) - 字串長度 || StrLen(txt0)
+-----[分隔]-----
+&r.  RegExMatch("xxxabc123xyz", "abc.*xyz")
+&r.  RegExMatch("abcXYZ123", "abc(.*)123", &SubPat)	;把 "XYZ" 保存到 SubPat[1].
+-----[分隔]-----
+Chr(90) - 數字➜字符編碼 || sx0 := Chr(90)`r`n/*--------------------`r`n9	制表符`r`n10	换行符`r`n13	回车`r`n32	空格`r`n48-57	数字 0-9`r`n65-90	大写字母 A-Z`r`n97-122	小写字母 a-z`r`n----------------------*/`r`nMsgBox sx0	;Z`r`n
+Ord("A") - 字符➜數字編碼 || ix0 := Ord("A")`r`nMsgBox ix0	;65
+-----[分隔]-----
+StrLower(txt0)
+StrUpper(txt0)
+-----[分隔]-----
+IsNumber(控件名稱.value) - 檢測是否數字(可帶小數點/負號) || type0 := IsNumber(Edit02.value)  ;1數字+小數點：0非數字/空制
+-----[分隔]-----
+&t.  Trim(txt0) - 移除兩邊所有空格及tab || Trim(txt0)
+&t.  LTrim("000abcab00123", "0ba") - 移除左边所有0、a、b || x0 := LTrim("000abcab00123", "0ba")	;>cab00123
+&t.  LTrim(txt0) - 移除左邊所有空格及tab || LTrim(txt0)
+MsgBox Format("{:010}", 432)	;432 加上前导零以填充到 10 个字符的长度
+-----[分隔]-----
+CaretGetPos - 文本輸入位置 ||     if CaretGetPos(&x0, &y0)`r`n    ToolTip "位置x", x0+15, y0
+
+
+
+
+
+
+
+
+
+
+
+
+;@.ss	//StrSplit
+StrSplit(內容, 分隔符, "忽略符") - 分隔字串 || txt_s := StrSplit(txt0, A_Space, ".")	; 忽略句点. txt_s[1]
+
+
+
+;@.sus	//Suspend
+Suspend -1	;-1/0/1 切換/開/關热键和热字串
+-----[分隔]-----
+#SuspendExempt - 切換Suspend狀態 || #SuspendExempt`r`nNumpadDot::Suspend`r`n#SuspendExempt False`r`n
+
+
+
+
+;@.sys	//系統相關
+~^Esc::exitApp
+~^Enter::Reload
+-----[分隔]-----
+Suspend -1	;-1切換挂起热键和热字串/ 
+#SuspendExempt	;腳本挂起時后续热键和热字串豁免/仍能起效
+-----[分隔]-----
+~^Esc—tooltip—Exit || `r`n`r`n~^Esc::{`r`n  ToolTip "Exiting..."`r`n  sleep 1500`r`n  ExitApp`r`n}`r`n
+~Esc—tooltip—Reload || `r`n`r`n~Esc::{`r`n  ToolTip "reloading..."`r`n  sleep 1500`r`n  Reload`r`n}`r`n
+Reload——Exit || `r`n~Esc::{`r`n  ToolTip "reloading..."`r`n  sleep 1500`r`n  Reload`r`n}`r`n`r`n~^Esc::{`r`n  ToolTip "Exiting..."`r`n  sleep 1500`r`n  ExitApp`r`n}`r`n
+-----[分隔]-----
+OnError - 取消所有运行错误警告 || `r`nOnError NoErrMsg`r`nNoErrMsg(*){`r`n return true`r`n}`r`n`r`n
+
+
+
+
+
+;@---------- [t] ----------
+
+
+;@.time	//時間相關
+12小時制時、分、秒 || clock12 := FormatTime("HH12MISS", "hh:mm:ss")
+-----[分隔]-----
+獲取 hr，含前置0 || hrNow := FormatTime("", "hh")
+獲取 min，含前置0 || minNow := FormatTime("", "mm")
+Format("{:02}{:02}59", Hr0, Min0)	;Hr0,Min0設為2位數，前置為零，最後加上59
+-----[分隔]-----
+計算時間差值(min) || targetTime := SubStr(currentTime, 1, 8)  ; 取當天日期`r`n  . Format("{:02}{:02}59", cHr0, cMin0)`r`ndiff_mins := DateDiff(targetTime, currentTime, "Minutes")`r`n
+
+
+
+
+
+
+
+
+;@.tt	//tooltip
+ToolTip
+ToolTip "文字"
+ToolTip ""`r`nSetTimer () => ToolTip(), -5000
+ToolTip "文字", x, y, tipNo
+-----[分隔]-----
+ToolTip - 完整模版 || sTxt := ""`r`nToolTip sTxt, x0, y0, WhichToolTip
+CoordMode "ToolTip", "Screen/Window/Client"  ;桌面屏幕/活动窗口/活动窗口的工作区
+-----[分隔]-----
+tooltip-sGui藍色小窗口 ||pasteTemplate{ AHKtemplate\tooltip-sGui藍色小窗口.ahkv2
+
+
+
+
+
+;@txt	//變量設置
+txt0 := 
+txt0 := ""
+
+
+
+
+;@---------- [u] ----------
+
+
+;@---------- [v] ----------
+;@.var	//變量相關
+變量相關 ||run{ 開啟文件/網址
+
+
+;@---------- [w] ----------
+;@.win	//
+&a.  WinActivate "窗口名稱"
+&a.  #HotIf WinActive(winT)
+&c.  WinClose "窗口名稱"
+&w.  WinWait "窗口名稱",, 3
+-----[分隔]-----
+&s.  WinShow "ahk_class AutoHotkey"
+&m.  WinMaximize "A"
+&g.  WinGetText("A") || txt0 := WinGetText("A")
+-----[分隔]-----
+&s.  WinSetTransColor - 設置窗口透明顏色 || 窗口名稱.BackColor := "EEAA99"`r`nWinSetTransColor("EEAA99", 窗口名稱)
+WinSetAlwaysOnTop 1, "窗口名稱"
+-----[分隔]-----
+&e.  if WinExist("窗口名稱")`r`n    WinActivate
+-----[分隔]-----
+WinGetTitle("A")
+
+
+
+
+
+;@---------- [x] ----------
+
+
+
+;@---------- [y] ----------
+
+
+
+;@---------- [z] ----------
+
+
+
+;-------------------- [/autoHotKey代碼/] --------------------
+
+
+
+;-------------------- [其他] --------------------
+
+
+
+
+
+
+
+
+
+
+
+
