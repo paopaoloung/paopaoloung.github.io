@@ -1,0 +1,23 @@
+^!o:: { ; Ctrl + Alt + O（避開 Win+O 系統旋轉鎖定衝突）
+    KeyWait("Ctrl")
+    KeyWait("Alt")
+    KeyWait("o")
+    Sleep(300) ; 等待硬體狀態完全靜止
+    PostMessage(0x0112, 0xF170, 2, , 0xFFFF) ; 0xFFFF = 廣播給系統底層關閉顯示器
+}
+
+
+^!o:: {
+    KeyWait("Ctrl"), KeyWait("Alt"), KeyWait("o")
+    ; 1. 將接電與電池模式下的「關閉顯示器」設為 1 秒（實際為最短觸發時間）
+    RunWait('powercfg -change -monitor-timeout-ac 1', , 'Hide')
+    RunWait('powercfg -change -monitor-timeout-dc 1', , 'Hide')
+    
+    ; 2. 輔助觸發一次系統閒置
+    PostMessage(0x0112, 0xF170, 2, , 0xFFFF)
+    
+    ; 3. 提示：Windows 電源設定最小單位為 1 分鐘，若需即時黑屏仍需依賴 PostMessage；
+    ; 若 PostMessage 完全無效，建議搭配 NirCmd 小工具執行 `nircmd.exe monitor off`
+}
+• 如果成功熄屏且不會自動亮起，需不需要我幫你加上「關閉螢幕時順便暫時鎖定觸控板/滑鼠移動喚醒」的功能（避免桌子震動就亮屏）？
+• 如果依然無效，告訴我你的 Windows 11 版本或系統反應，我再幫你提供不依賴外部工具的 Windows API 替代寫法。
