@@ -1,0 +1,36 @@
+﻿#Requires AutoHotkey v2.0
+#SingleInstance Force
+
+;surface pro 8 偽關屏幕
+; 假設：預設恢復亮度為 60（若需自訂可修改 briDef），且需管理員權限或驅動支援 WMI 調光
+blkGui := "", ih := "", briDef := 100
+
+
+
+
+NumpadEnter:: {
+    global blkGui, ih, briDef
+    if IsObject(blkGui)
+        return
+    try for m in ComObjGet("winmgmts:\\.\root\WMI").ExecQuery("SELECT * FROM WmiMonitorBrightness")
+        briDef := m.CurrentBrightness
+    try for m in ComObjGet("winmgmts:\\.\root\WMI").ExecQuery("SELECT * FROM WmiMonitorBrightnessMethods")
+        m.WmiSetBrightness(1, 0)
+    blkGui := Gui("-Caption +AlwaysOnTop +ToolWindow"), blkGui.BackColor := "000000"
+    blkGui.Show("x0 y0 w" A_ScreenWidth " h" A_ScreenHeight)
+    ;@ 關鍵坑位：建立無邊框空白游標並替換系統常用指標，避免黑屏後畫面中央殘留白色箭頭
+    hCur := DllCall("CreateCursor", "Ptr", 0, "Int", 0, "Int", 0, "Int", 32, "Int", 32, "Ptr", Buffer(128, 0xFF), "Ptr", Buffer(128, 0x00), "Ptr")
+    for id in [32512, 32513, 32514, 32515, 32516, 32642, 32643, 32644, 32645, 32646, 32648, 32649, 32650]
+        DllCall("SetSystemCursor", "Ptr", DllCall("CopyIcon", "Ptr", hCur, "Ptr"), "UInt", id)
+    ;@ 關鍵坑位：使用 InputHook 攔截並吞掉任意按鍵（含 NumpadEnter），防止喚醒按鍵穿透觸發底層視窗操作
+    ih := InputHook("L1"), ih.OnEnd := (*) => RestoreScr(), ih.Start()
+    blkGui.AddText("x0 y0 w" A_ScreenWidth " h" A_ScreenHeight).OnEvent("Click", (*) => RestoreScr())
+    RestoreScr() {
+        if !IsObject(blkGui)
+            return
+        ih.Stop(), blkGui.Destroy(), blkGui := ""
+        DllCall("SystemParametersInfo", "UInt", 0x0057, "UInt", 0, "Ptr", 0, "UInt", 0)
+        try for m in ComObjGet("winmgmts:\\.\root\WMI").ExecQuery("SELECT * FROM WmiMonitorBrightnessMethods")
+            m.WmiSetBrightness(1, briDef)
+    }
+}
